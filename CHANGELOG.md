@@ -8,6 +8,7 @@ BrowserHive WARC Profile の版ごとの変更。
 
 | 版 | 日付 | 一言で |
 |---|---|---|
+| [1.9.0](https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/) | 2026-12-21 | `WARC-Block-Digest`・`WARC-Payload-Digest` の値を `sha256:` と小文字の 16 進 64 字に決める（1.8.0 までは埋めない base32） |
 | [1.8.0](https://uraitakahito.github.io/browserhive-warc-spec/1.8.0/) | 2026-11-28 | 写しとスクリーンショットの時点 `after-behaviors` を `after-capture-scripts` に改め、語 capture scripts を定義する。決まりはほかに 1.7.0 と同じ |
 | [1.7.0](https://uraitakahito.github.io/browserhive-warc-spec/1.7.0/) | 2026-11-28 | `http-message-length` を `request` レコードにも掛け、本文のある `request` は長さを持つ。本文を得られなかった `request` は `WARC-Truncated: unspecified` を持ち、長さを外す |
 | [1.6.0](https://uraitakahito.github.io/browserhive-warc-spec/1.6.0/) | 2026-11-28 | `response` レコードの HTTP の `Content-Length` は持つ payload の長さを言い、`Transfer-Encoding` を持たない（本文を送らないレスポンスも）。送る本文を持たないレスポンスに `205` を足す |
@@ -17,6 +18,21 @@ BrowserHive WARC Profile の版ごとの変更。
 | [1.2.0](https://uraitakahito.github.io/browserhive-warc-spec/1.2.0/) | 2026-11-07 | 隠すシークレットの値を、`request`・`response` のレコードの中で `***` に置き換える |
 | [1.1.0](https://uraitakahito.github.io/browserhive-warc-spec/1.1.0/) | 2026-11-02 | 写し（取り込みの時点ごとの文書の DOM）を `resource` と `metadata` の組で足す |
 | [1.0.0](https://uraitakahito.github.io/browserhive-warc-spec/1.0.0/) | 2026-11-01 | 最初の版。BrowserHive WACZ Profile 1.15.0 から WARC のレコードの決まりを移す |
+
+---
+
+## 1.9.0
+
+`WARC-Block-Digest` と `WARC-Payload-Digest` の値の書き方を決めた（節「Digests」・`#digests`）。値は `sha256:` に、
+SHA-256 の digest を小文字の 16 進数字 64 字で書いた物を続ける（MUST）。1.8.0 までは決めておらず、BrowserHive は
+埋めない base32（52 字）で書いていた。その値は warcio（1.8.2 の `check`）と jwarc（0.37.0 の `validate`）が、どの
+レコードでも不合格にする。`=` で埋めると jwarc が欄の値を不正とする（WARC 1.1 の token に `=` は入らない）。
+16 進ならどちらも合格する（CAPTURE-367）。
+
+- 例のレコードの digest を 16 進に書き直した（同じ digest の書き方を替えただけで、本文は変えない）
+- 冒頭の注の、この版を求める WACZ Profile の版を 1.31.0 にした（1.8.0 の文書は 1.28.0 と書いたまま）
+- 1.8.0 までの版に適合するファイルは、埋めない base32 のまま。読み手は `conformsTo` の版か、値の長さ
+  （16 進は 64 字、base32 は 52 字）で読み分ける。ほかの決まりは 1.8.0 と同じ
 
 ---
 

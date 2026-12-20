@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>BrowserHive WARC Profile 1.8.0</title>
+<title>BrowserHive WARC Profile 1.9.0</title>
 <!--
   ReSpec is bundled in this repository and loaded by a relative path. GitHub
   Pages serves the main branch as it is, so the script runs in the reader's
@@ -76,7 +76,7 @@
     the WARC records BrowserHive writes. They moved here so that a WARC file can
     name the rules it follows by itself (see <a href="#warcinfo"></a>), and so
     that a file read apart from its package still means what it says.
-    BrowserHive WACZ Profile 1.28.0 requires the WARC files of a package to
+    BrowserHive WACZ Profile 1.31.0 requires the WARC files of a package to
     conform to this version.
   </p>
   <p class="note" title="Not the WARC-Profile field">
@@ -176,7 +176,7 @@
       <tr><td><code>conformsTo</code></td><td>yes</td>
           <td>The URL of the version of this specification the file claims to
           satisfy. For this version,
-          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.8.0/</code>.
+          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/</code>.
           The field <em class="rfc2119">MUST</em> appear exactly once.</td></tr>
       <tr><td><code>format</code></td><td>yes</td>
           <td><code>WARC File Format 1.1</code>.</td></tr>
@@ -201,7 +201,7 @@ Content-Length: 203
 
 software: browserhive/32.1.0
 format: WARC File Format 1.1
-conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.8.0/
+conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/
 robots-policy: ignore
 description: Capture of https://shop.example/</pre>
   <p>
@@ -232,6 +232,34 @@ description: Capture of https://shop.example/</pre>
     A capture may write more than one file. How those files are named, and when
     the producer starts a new one, are rules of the package that holds them, not
     of a single file. See [[BROWSERHIVE-WACZ-PROFILE]].
+  </p>
+</section>
+
+<section id="digests">
+  <h2>Digests</h2>
+  <p>
+    The value of every <code>WARC-Block-Digest</code> and
+    <code>WARC-Payload-Digest</code> field <em class="rfc2119">MUST</em> be
+    <code>sha256:</code> followed by the SHA-256 digest written as 64 lowercase
+    hexadecimal digits, for example
+    <code>sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</code>
+    for an empty block. A reader can then compare the value with a digest it
+    computes without guessing how the value was encoded.
+  </p>
+  <p class="note" title="Why not base32">
+    [[WARC]] fixes only the form <code>algorithm:digest-value</code>, where both
+    parts are tokens; it does not fix how the digest is encoded, and its
+    examples use SHA-1 in base32. A SHA-256 digest in base32 takes 52
+    characters and needs four <code>=</code> to be padded, and <code>=</code>
+    cannot appear in a token. Readers in use do not agree on unpadded base32:
+    some reject every such value. They do agree on hexadecimal.
+  </p>
+  <p class="note" title="Files that conform to earlier versions">
+    Files that conform to version 1.8.0 or earlier write these values in
+    base32 without padding. A reader tells the two apart by the version that
+    the <code>conformsTo</code> field of the <a href="#warcinfo"><code>warcinfo</code>
+    record</a> names, or by the length of the value: 64 characters for
+    hexadecimal and 52 for base32.
   </p>
 </section>
 
@@ -893,8 +921,8 @@ WARC-Record-ID: &lt;urn:uuid:d6874c5c-9710-40d4-9fb8-ceb24bb0dfc8&gt;
 WARC-Target-URI: urn:browserhive:snapshot:after-capture-scripts:https://shop.example/results
 WARC-Date: 2026-11-02T01:20:07.415Z
 Content-Type: text/html; charset=utf-8
-WARC-Block-Digest: sha256:RK4XPNMRVNTPF7OWYGYRXMHDFC5H2RF7BH74Y2KKIRRELLG6MZJQ
-WARC-Payload-Digest: sha256:RK4XPNMRVNTPF7OWYGYRXMHDFC5H2RF7BH74Y2KKIRRELLG6MZJQ
+WARC-Block-Digest: sha256:8ab977b591ab66f2fdd6c1b11bb0e328ba7d44bf09ffcc694a446245acde6653
+WARC-Payload-Digest: sha256:8ab977b591ab66f2fdd6c1b11bb0e328ba7d44bf09ffcc694a446245acde6653
 Content-Length: 237
 
 &lt;!DOCTYPE html&gt;
@@ -1127,8 +1155,8 @@ WARC-Record-ID: &lt;urn:uuid:2f6c8e1a-9b3d-4c5e-8a7f-0d1e2c3b4a59&gt;
 WARC-Target-URI: urn:browserhive:frame-snapshot:after-load:1:https://shop.example/menu.html
 WARC-Date: 2026-11-02T01:20:05.118Z
 Content-Type: text/html; charset=utf-8
-WARC-Block-Digest: sha256:V7KPA7QQ5CYQWYULJHSF2ZVSCRNSRAV3UBG67FZU7ZLMV7JV5I2A
-WARC-Payload-Digest: sha256:V7KPA7QQ5CYQWYULJHSF2ZVSCRNSRAV3UBG67FZU7ZLMV7JV5I2A
+WARC-Block-Digest: sha256:afd4f07e10e8b10b628b49e45d66b2145b2882bba04def9734fe56cafd35ea34
+WARC-Payload-Digest: sha256:afd4f07e10e8b10b628b49e45d66b2145b2882bba04def9734fe56cafd35ea34
 Content-Length: 322
 
 &lt;!DOCTYPE html&gt;
@@ -1388,8 +1416,8 @@ WARC-Record-ID: &lt;urn:uuid:8f3a1c7e-52d4-4b9a-b6e0-1d7c9a4f2e35&gt;
 WARC-Target-URI: urn:browserhive:screenshot:after-capture-scripts:https://shop.example/results
 WARC-Date: 2026-11-02T01:20:07.512Z
 Content-Type: image/webp
-WARC-Block-Digest: sha256:22EW7ABMRNGE576GNNPFAU3XI6356UR7XGOFKREPIXIPOJTPDSLA
-WARC-Payload-Digest: sha256:22EW7ABMRNGE576GNNPFAU3XI6356UR7XGOFKREPIXIPOJTPDSLA
+WARC-Block-Digest: sha256:d6896f802c8b4c4effc66b5e50537747b7df523fb99c55448f45d0f7266f1c96
+WARC-Payload-Digest: sha256:d6896f802c8b4c4effc66b5e50537747b7df523fb99c55448f45d0f7266f1c96
 Content-Length: 18764</pre>
     <p>
       This is the page of the example in
