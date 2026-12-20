@@ -255,8 +255,9 @@ description: Capture of https://shop.example/</pre>
     some reject every such value. They do agree on hexadecimal.
   </p>
   <p class="note" title="Files that conform to earlier versions">
-    Files that conform to version 1.8.0 or earlier write these values in
-    base32 without padding. A reader tells the two apart by the version that
+    Versions 1.8.0 and earlier did not fix this form, and BrowserHive wrote
+    these values in base32 without padding in the files it made against them.
+    A reader tells the two apart by the version that
     the <code>conformsTo</code> field of the <a href="#warcinfo"><code>warcinfo</code>
     record</a> names, or by the length of the value: 64 characters for
     hexadecimal and 52 for base32.
@@ -907,11 +908,11 @@ target: page</pre>
         <tr><td><code>Content-Type</code></td><td>yes</td>
             <td><code>text/html; charset=utf-8</code>.</td></tr>
         <tr><td><code>WARC-Block-Digest</code></td><td>yes</td>
-            <td>The digest of the block.</td></tr>
+            <td>The digest of the block (see <a href="#digests"></a>).</td></tr>
         <tr><td><code>WARC-Payload-Digest</code></td><td>yes</td>
             <td>The digest of the payload. For a <code>resource</code> record
             the payload is the block [[WARC]], so this digest is computed over
-            the same bytes.</td></tr>
+            the same bytes (see <a href="#digests"></a>).</td></tr>
       </tbody>
     </table>
     <pre class="text">
@@ -1399,11 +1400,11 @@ secrets-replaced: 0</pre>
         <tr><td><code>Content-Type</code></td><td>yes</td>
             <td><code>image/webp</code>.</td></tr>
         <tr><td><code>WARC-Block-Digest</code></td><td>yes</td>
-            <td>The digest of the block.</td></tr>
+            <td>The digest of the block (see <a href="#digests"></a>).</td></tr>
         <tr><td><code>WARC-Payload-Digest</code></td><td>yes</td>
             <td>The digest of the payload. For a <code>resource</code> record
             the payload is the block [[WARC]], so this digest is computed over
-            the same bytes.</td></tr>
+            the same bytes (see <a href="#digests"></a>).</td></tr>
       </tbody>
     </table>
     <p>

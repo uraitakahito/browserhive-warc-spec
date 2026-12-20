@@ -241,7 +241,8 @@ description: Capture of https://shop.example/</pre>
     みな拒む物もあります。16 進なら揃っています。
   </p>
   <p class="note" title="前の版に適合するファイル">
-    1.8.0 までの版に適合するファイルは、これらの値を埋めない base32 で書いています。読み手は、
+    1.8.0 までの版はこの形を決めておらず、BrowserHive はそれらの版に向けて作ったファイルに、
+    これらの値を埋めない base32 で書きました。読み手は、
     <a href="#warcinfo"><code>warcinfo</code> レコード</a>の <code>conformsTo</code> の欄が
     名乗る版か、値の長さ（16 進は 64 字、base32 は 52 字）で見分けます。
   </p>
@@ -829,10 +830,10 @@ target: page</pre>
         <tr><td><code>Content-Type</code></td><td>はい</td>
             <td><code>text/html; charset=utf-8</code>。</td></tr>
         <tr><td><code>WARC-Block-Digest</code></td><td>はい</td>
-            <td>block の digest。</td></tr>
+            <td>block の digest（<a href="#digests"></a> を参照）。</td></tr>
         <tr><td><code>WARC-Payload-Digest</code></td><td>はい</td>
             <td>payload の digest。<code>resource</code> レコードの payload は block そのもの
-            なので [[WARC]]、同じバイト列から計算します。</td></tr>
+            なので [[WARC]]、同じバイト列から計算します（<a href="#digests"></a> を参照）。</td></tr>
       </tbody>
     </table>
     <pre class="text">
@@ -1247,10 +1248,10 @@ secrets-replaced: 0</pre>
         <tr><td><code>Content-Type</code></td><td>はい</td>
             <td><code>image/webp</code>。</td></tr>
         <tr><td><code>WARC-Block-Digest</code></td><td>はい</td>
-            <td>block の digest。</td></tr>
+            <td>block の digest（<a href="#digests"></a> を参照）。</td></tr>
         <tr><td><code>WARC-Payload-Digest</code></td><td>はい</td>
             <td>payload の digest。<code>resource</code> レコードの payload は block そのもの
-            なので [[WARC]]、同じバイト列から計算します。</td></tr>
+            なので [[WARC]]、同じバイト列から計算します（<a href="#digests"></a> を参照）。</td></tr>
       </tbody>
     </table>
     <p>
