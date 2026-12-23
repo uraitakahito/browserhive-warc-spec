@@ -35,7 +35,7 @@ WACZ パッケージとしての決まり（`datapackage.json`・索引・`archi
 [browserhive-specs](https://github.com/uraitakahito/browserhive-specs) の BrowserHive WACZ Profile に在る。
 WACZ Profile 1.16.0 から、`archive/` の WARC ファイルはこの仕様の版に適合し、warcinfo でその版を名乗る。
 
-WARC 1.1 の本文は写さない。WARC 1.1 の正典は ISO 28500:2017 で、IIPC の頁にもライセンスが無い。
+WARC 1.1 の本文は写さない。WARC 1.1 の正典は ISO 28500:2017 で、IIPC のページにもライセンスが無い。
 この仕様は WARC 1.1 を節の名前と URL で指す。
 
 ## 作り方
