@@ -8,18 +8,15 @@ name: CI
 # 相対パスで読む。同じオリジンのファイルが引けなくなるのは「無い」か「パスが違う」ときだけで、それは
 # assets の job がブラウザ無しで見ている。
 #
-# 外のリンクの確かめ（linkcheck の job）は、動く訳で範囲を変える。外のサイトは、この repo の変更と
-# 関わりなく応えなくなるので、PR を落とせるのは、その PR が足したリンクだけにする。全部のリンクを
-# 引いて、切れた物・応えなくなったサイトを赤にするのは、毎日の回（schedule）の役（CAPTURE-582）。
+# 外のリンク（linkcheck の job）で PR を落とせるのは、その PR が足したリンクだけ。外のサイトは、
+# この repo の変更と関わりなく応えなくなるので、全部のリンクを引いて、切れた物・応えなくなった
+# サイトを赤にするのは、毎日の回（linkwatch.yml）の役（CAPTURE-582）。
 on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    # 毎日 1 回。原稿も焼き直す（リンクは焼いた文書から拾うので、焼かないと一覧が作れない）。
-    # 定期実行は既定ブランチの workflow しか動かない。
-    - cron: "23 19 * * *"
-  # 手で起こすと、毎日の回と同じく全部のリンクを引く（赤になった後の確かめ直し）。
+  # main のリンクの一覧（下の linkcheck の job が cache に残す）が消えた時に、main で手で起こして
+  # 作り直す。
   workflow_dispatch:
 
 jobs:
@@ -116,9 +113,9 @@ jobs:
           pattern: built-*
           path: built
 
-      # PR は、main のリンクの一覧と比べて、足したリンクだけを引く。一覧は、main の回（push と
-      # 毎日の回）が下の step で cache に残した物。cache は既定ブランチの物を PR から読めるが、
-      # PR からは既定ブランチの cache に書けないので、PR が一覧を書き換えて検査を逃れる道は無い。
+      # PR は、main のリンクの一覧と比べて、足したリンクだけを引く。一覧は、main の回が下の step で
+      # cache に残した物。cache は既定ブランチの物を PR から読めるが、PR からは既定ブランチの
+      # cache に書けないので、PR が一覧を書き換えて検査を逃れる道は無い。
       # いちばん新しい一覧を取るために、当たらない key を渡して restore-keys の前方一致で引く。
       # cache が無ければ（7 日読まれないと消える。毎日の回が読むので、ふつうは残る）、
       # check-links.py がみな足した物として引く。
@@ -131,21 +128,20 @@ jobs:
           restore-keys: linkcheck-main-links-
 
       # 判定と、範囲を分ける訳は scripts/check-links.py の頭に書いてある。
-      #   PR              その PR が足したリンクだけを引く
-      #   main への push  引かない（足したリンクは PR が引いている）。一覧を残すだけ
-      #   毎日の回・手    全部を引く
-      - name: Every link in the built document resolves
+      #   PR                    その PR が足したリンクだけを引く
+      #   main への push・手    引かない（足したリンクは PR が引いている）。一覧を残すだけ
+      - name: Every link this pull request adds resolves
         run: |
-          case "$GITHUB_EVENT_NAME" in
-            pull_request) python3 scripts/check-links.py --check new --base linkcheck/main-links.txt built ;;
-            push)         python3 scripts/check-links.py --check none --save linkcheck/main-links.txt built ;;
-            *)            python3 scripts/check-links.py --check all --save linkcheck/main-links.txt built ;;
-          esac
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            python3 scripts/check-links.py --check new --base linkcheck/main-links.txt built
+          else
+            python3 scripts/check-links.py --check none --save linkcheck/main-links.txt built
+          fi
 
-      # 上の step が赤でも残す（一覧は「main に在るリンク」で、通ったリンクではない。切れたリンクが
-      # main に在る間も、関わりの無い PR は落とさない）。main の回だけが書く。
+      # 一覧は「main に在るリンク」で、通ったリンクではない（切れたリンクが main に在る間も、
+      # 関わりの無い PR は落とさない。赤にするのは毎日の回）。main の回だけが書く。
       - name: main のリンクの一覧を残す
-        if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v6
         with:
           path: linkcheck/main-links.txt

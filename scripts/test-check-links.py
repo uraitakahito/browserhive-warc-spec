@@ -6,8 +6,9 @@
 # 固めること（CAPTURE-582）:
 #   - PR（--check new）は、main に在るリンクを引かない。そのサイトが応えなくても落ちない
 #   - PR が足したリンクは、切れていても応えなくても落ちる
-#   - 毎日の回（--check all）は、切れたリンクも応えないサイトも赤にする
+#   - 毎日の回（--check all）は、切れたリンクも応えないサイトも赤にする。一覧が無ければ緑にしない
 #   - 応えない時は引き直す（転送の後の時間切れ・応えの無い時間切れを「切れている」と読まない）
+import importlib.util
 import os
 import subprocess
 import sys
@@ -17,6 +18,8 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "check-links.py")
+# check-links.py を import する試験が、scripts/ に __pycache__ を残さないようにする。
+sys.dont_write_bytecode = True
 
 
 class FakeSite(BaseHTTPRequestHandler):
@@ -84,24 +87,28 @@ class CheckLinks(unittest.TestCase):
         with open(doc, "w", encoding="utf-8") as f:
             f.write(f"<!doctype html><title>t</title>{anchors}{extra}")
 
-    def write_base(self, *paths):
-        base = os.path.join(self.tmp.name, "main-links.txt")
-        with open(base, "w", encoding="utf-8") as f:
+    def write_list(self, *paths):
+        """リンクの一覧（main の回が残す物）を書く。"""
+        path = os.path.join(self.tmp.name, "main-links.txt")
+        with open(path, "w", encoding="utf-8") as f:
             f.write("".join(f"{self.site}{p}\n" for p in paths))
-        return base
+        return path
 
-    def run_check(self, *args):
+    def run_script(self, *args):
         # 待ちは 0 秒・1 回の上限は 1 秒に縮める（判定の行は本番と同じ）。
         run = subprocess.run(
-            [sys.executable, SCRIPT, "--repo", "owner/name", "--wait", "0", "--max-time", "1",
-             *args, self.built],
+            [sys.executable, SCRIPT, "--repo", "owner/name", "--wait", "0", "--max-time", "1", *args],
             capture_output=True, text=True, check=False,
         )
         return run.returncode, run.stdout + run.stderr
 
+    def run_check(self, *args):
+        """焼いた文書の dir を読ませて流す。"""
+        return self.run_script(*args, self.built)
+
     def test_PR_は_main_に在るリンクを引かず_そのサイトが応えなくても落ちない(self):
         self.write_doc("1.0.0", "/ok", "/redir-hang", "/hang", "/gone")
-        base = self.write_base("/ok", "/redir-hang", "/hang", "/gone")
+        base = self.write_list("/ok", "/redir-hang", "/hang", "/gone")
         code, out = self.run_check("--check", "new", "--base", base)
         self.assertEqual(code, 0, out)
         self.assertEqual(FakeSite.hits, {}, "main に在るリンクは 1 本も引かない")
@@ -109,7 +116,7 @@ class CheckLinks(unittest.TestCase):
 
     def test_PR_が足したリンクが切れていれば落ちる(self):
         self.write_doc("1.0.0", "/ok", "/gone")
-        base = self.write_base("/ok")
+        base = self.write_list("/ok")
         code, out = self.run_check("--check", "new", "--base", base)
         self.assertEqual(code, 1, out)
         self.assertIn("/gone -> 404（この PR が足したリンク。切れている）", out)
@@ -119,7 +126,7 @@ class CheckLinks(unittest.TestCase):
         # 2026-12-23 の落ち方。前の判定は 301 と 000 を繋いだ 301000 を「切れている」と読み、
         # 1 回で落としていた。
         self.write_doc("1.0.0", "/ok", "/redir-hang")
-        base = self.write_base("/ok")
+        base = self.write_list("/ok")
         code, out = self.run_check("--check", "new", "--base", base)
         self.assertEqual(code, 1, out)
         self.assertEqual(FakeSite.hits.get("/redir-hang"), 3, out)
@@ -159,7 +166,8 @@ class CheckLinks(unittest.TestCase):
         save = os.path.join(self.tmp.name, "out", "main-links.txt")
         code, out = self.run_check("--check", "all", "--save", save)
         self.assertEqual(code, 0, out)
-        self.assertIn("対象: 2 文書・リンク 2 本", out)
+        self.assertIn("対象: 2 文書", out)
+        self.assertIn("リンク 2 本", out)
         with open(save, encoding="utf-8") as f:
             self.assertEqual(f.read(), f"{self.site}/busy-twice\n{self.site}/ok\n")
 
@@ -196,6 +204,51 @@ class CheckLinks(unittest.TestCase):
         code, out = self.run_check("--check", "all")
         self.assertEqual(code, 2, out)
         self.assertIn("検査対象の HTML が無い", out)
+
+    def test_毎日の回は_main_の一覧を読んで_みな引く(self):
+        links = self.write_list("/ok", "/busy-twice")
+        code, out = self.run_script("--check", "all", "--links", links)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(FakeSite.hits, {"/ok": 1, "/busy-twice": 3})
+        self.assertIn("確かめた 2 本: 通った 2・切れている 0・応えない 0", out)
+
+    def test_毎日の回は_一覧のリンクが切れていれば赤にする(self):
+        links = self.write_list("/ok", "/gone", "/redir-hang")
+        code, out = self.run_script("--check", "all", "--links", links)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(FakeSite.hits, {"/ok": 1, "/gone": 1, "/redir-hang": 3, "/hang": 3})
+        self.assertIn("確かめた 3 本: 通った 1・切れている 1・応えない 1", out)
+
+    def test_毎日の回は_一覧が無ければ緑にしない(self):
+        code, out = self.run_script("--check", "all", "--links", os.path.join(self.tmp.name, "無い.txt"))
+        self.assertEqual(code, 2, out)
+        self.assertIn("何も確かめていない", out)
+
+    def test_毎日の回は_一覧が空なら緑にしない(self):
+        code, out = self.run_script("--check", "all", "--links", self.write_list())
+        self.assertEqual(code, 2, out)
+        self.assertIn("何も確かめていない", out)
+
+    def test_読む物は_焼いた文書か一覧の_どちらか_1_つ(self):
+        self.write_doc("1.0.0", "/ok")
+        code, out = self.run_check("--check", "all", "--links", self.write_list("/ok"))
+        self.assertEqual(code, 2, out)
+        code, out = self.run_script("--check", "all")
+        self.assertEqual(code, 2, out)
+        self.assertEqual(FakeSite.hits, {})
+
+    def test_姉妹の仕様の_404_は_揺れでないと分かる文にする(self):
+        spec = importlib.util.spec_from_file_location("check_links", SCRIPT)
+        check_links = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(check_links)
+        sibling = check_links.explain_broken("https://owner.github.io/other-spec/9.9.9/", "404", "owner")
+        self.assertIn("指す先 other-spec にこの版が無い", sibling)
+        self.assertIn("揺れではない", sibling)
+        # 姉妹でない 404 と、姉妹の 404 でない応えは、そのまま。
+        self.assertEqual(check_links.explain_broken("https://example.org/x", "404", "owner"),
+                         "https://example.org/x -> 404")
+        self.assertEqual(check_links.explain_broken("https://owner.github.io/other-spec/", "403", "owner"),
+                         "https://owner.github.io/other-spec/ -> 403")
 
 
 if __name__ == "__main__":
