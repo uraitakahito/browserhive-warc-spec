@@ -1,9 +1,10 @@
 // roster（uraitakahito/roster）の担当が push するときの設定。書いていない欄は既定のまま。
 {
   // roster push が、push の前に流す確かめ（書き方は roster の docs-site の設定のページの「push の前の確かめ」）。
-  // CI（build.yml の assets の job）の中で、通信もブラウザも要らない 4 つ。CI も同じ script を呼ぶ。
+  // CI（build.yml の assets の job）の中で、外への通信もブラウザも要らない物。CI も同じ script を呼ぶ。
+  // check-links の試験は、偽のサイトを 127.0.0.1 に立てて curl で引く（外へは出ない）。
   // 入れない物: build（spec-prod。ブラウザと W3C の validator への通信に依る）・linkcheck（外へ通信する）・respec-drift（定期の実行で w3.org に依る）。
-  // 要る用意: 無い（bash・perl・python3 の標準だけ）。
+  // 要る用意: 無い（bash・perl・python3 の標準と curl だけ）。
   "push": {
     "checks": [
       {
@@ -21,6 +22,10 @@
       {
         "name": "ja-version",
         "run": ["python3", "scripts/check-ja-version.py"],
+      },
+      {
+        "name": "check-links",
+        "run": ["python3", "scripts/test-check-links.py"],
       },
     ],
   },

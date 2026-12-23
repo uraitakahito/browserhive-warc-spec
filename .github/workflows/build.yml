@@ -7,10 +7,17 @@ name: CI
 # ReSpec は閲覧者のブラウザで走る。w3.org からは読まず、repo に同梱した assets/js/respec-w3c.js を
 # 相対パスで読む。同じオリジンのファイルが引けなくなるのは「無い」か「パスが違う」ときだけで、それは
 # assets の job がブラウザ無しで見ている。
+#
+# 外のリンク（linkcheck の job）で PR を落とせるのは、その PR が足したリンクだけ。外のサイトは、
+# この repo の変更と関わりなく応えなくなるので、全部のリンクを引いて、切れた物・応えなくなった
+# サイトを赤にするのは、毎日の回（linkwatch.yml）の役（CAPTURE-582）。
 on:
   push:
     branches: [main]
   pull_request:
+  # main のリンクの一覧（下の linkcheck の job が cache に残す）が消えた時に、main で手で起こして
+  # 作り直す。
+  workflow_dispatch:
 
 jobs:
   build:
@@ -90,83 +97,70 @@ jobs:
       - name: ja の冒頭の版が置き場の版と合うこと
         run: python3 scripts/check-ja-version.py
 
+      # linkcheck の判定を、偽の外のサイト（loopback）に当てる。外へは出ない。
+      - name: リンクの判定が、応えないサイト・切れたリンクを正しく分けること
+        run: python3 scripts/test-check-links.py
+
   linkcheck:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           # merge しない。どの artifact も index.html という名前なので、混ぜると片方が上書きされて
           # 検査されないまま緑になる。
           pattern: built-*
           path: built
-      - name: Every link in the built document resolves
+
+      # PR は、main のリンクの一覧と比べて、足したリンクだけを引く。一覧は、main の回が下の step で
+      # cache に残した物。cache は既定ブランチの物を PR から読めるが、PR からは既定ブランチの
+      # cache に書けないので、PR が main やほかの PR の読む一覧を書き換える道は無い（PR が自分の
+      # workflow を書き換えることはできる。それはレビューで見る）。
+      # いちばん新しい一覧を取るために、当たらない key を渡して restore-keys の前方一致で引く。
+      # cache が無ければ（7 日読まれないと消える。毎日の回が読むので、ふつうは残る）、
+      # check-links.py がみな足した物として引く。
+      - name: main のリンクの一覧を取る
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v6
+        with:
+          path: linkcheck/main-links.txt
+          key: linkcheck-main-links-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: linkcheck-main-links-
+
+      # 判定と、範囲を分ける訳は scripts/check-links.py の頭に書いてある。
+      #   PR                    その PR が足したリンクだけを引く
+      #   main への push・手    引かない（足したリンクは PR が引いている）。一覧を残すだけ
+      - name: Every link this pull request adds resolves
         run: |
-          # 外部リンクの検査は、一過性の失敗と本物の切れを見分けないと使いものにならない
-          # （browserhive-specs は初回で 429 と 503 を踏み、どちらも数十秒後には 200 を返した）。
-          #
-          # 判定:
-          #   200            通す
-          #   429 / 5xx / 0  間を置いて再試行。最後まで駄目なら落とす
-          #   その他 4xx     即座に落とす（本物の切れ。iso.org はこの User-Agent に 403 を返すので、
-          #                  原稿から href で指さない）
-          check() {
-            local url=$1 code
-            for attempt in 1 2 3; do
-              code=$(curl -sL -o /dev/null -w '%{http_code}' \
-                     -A 'Mozilla/5.0 (compatible; browserhive-warc-spec linkcheck)' \
-                     --max-time 30 "$url" || echo 000)
-              case "$code" in
-                200) echo "  200 $url"; return 0 ;;
-                429|5??|000) sleep $((attempt * 10)) ;;
-                *) echo "::error::$url -> $code"; return 1 ;;
-              esac
-            done
-            echo "::error::$url -> $code (3 回試して駄目)"
-            return 1
-          }
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            python3 scripts/check-links.py --check new --base linkcheck/main-links.txt built
+          else
+            python3 scripts/check-links.py --check none --save linkcheck/main-links.txt built
+          fi
 
-          # 検査するのは「著者が書いたリンク」だけ。ReSpec が github: の設定から作るリンク
-          # （repo・commits・issues・pulls）と、この repo の github.io は構成から決まるので外す
-          # （GitHub は runner からの未認証の読みを強く絞り、github.io は最初の公開までは 404）。
-          OWNER=${GITHUB_REPOSITORY%%/*}
-          SKIP="^https://(github\.com/${GITHUB_REPOSITORY}|${OWNER}\.github\.io/${GITHUB_REPOSITORY#*/})"
+      # 一覧は「main に在るリンク」で、通ったリンクではない（切れたリンクが main に在る間も、
+      # 関わりの無い PR は落とさない。赤にするのは毎日の回）。main の回だけが書く。
+      #
+      # 読む側は、いちばん後に作られた一覧を取る。だから、main の先頭でない commit の回（push が
+      # 続いて前の回が後に終わった・前の回を後から流し直した）は残さない。残すと、新しいリンクが
+      # 毎日の回から漏れる。先頭を読めなければ赤にする（黙って残さないと、同じ漏れ方をする）。
+      - name: この回が main の先頭かを見る
+        id: head
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          HEAD_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [ "$HEAD_SHA" = "$GITHUB_SHA" ]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main の先頭は ${HEAD_SHA}。この回（${GITHUB_SHA}）の一覧は残さない"
+          fi
 
-          FAIL=0
-          # 落としたすべての文書を対象にする。1 本も見つけられないまま緑にならないよう、件数を
-          # 確かめてから回る。
-          DOCS=$(find built -name '*.html' | sort)
-          test -n "$DOCS" || { echo "::error::検査対象の HTML が無い"; exit 1; }
-          echo "対象: $(echo "$DOCS" | wc -l) 文書"
-          # 拾うのは要素の href・src の値だけ。文字列として grep すると、例の <pre> に書いた HTML
-          # （1.1.0 の写しの <base href="https://shop.example/…">）までリンクとして叩いてしまう。
-          REFS=$(python3 - $DOCS <<'PY'
-          import sys
-          from html.parser import HTMLParser
-
-          class Links(HTMLParser):
-              def __init__(self):
-                  super().__init__()
-                  self.urls = set()
-
-              def handle_starttag(self, tag, attrs):
-                  for name, value in attrs:
-                      if name in ("href", "src") and value and value.startswith(("http://", "https://")):
-                          self.urls.add(value)
-
-          urls = set()
-          for path in sys.argv[1:]:
-              parser = Links()
-              parser.feed(open(path, encoding="utf-8").read())
-              urls |= parser.urls
-          print("\n".join(sorted(urls)))
-          PY
-          )
-          for U in $REFS; do
-            if echo "$U" | grep -qE "$SKIP"; then
-              echo "  skip $U (toolchain が生成した定型リンク)"
-              continue
-            fi
-            check "$U" || FAIL=1
-          done
-          exit $FAIL
+      - name: main のリンクの一覧を残す
+        if: steps.head.outputs.latest == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: linkcheck/main-links.txt
+          key: linkcheck-main-links-${{ github.run_id }}-${{ github.run_attempt }}

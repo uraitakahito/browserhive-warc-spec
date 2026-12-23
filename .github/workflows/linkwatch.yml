@@ -1,0 +1,108 @@
+name: linkwatch
+
+# 外のリンクを、毎日みな引く。切れたリンク・応えなくなったサイトを赤にするのは、ここだけ。
+#
+# PR の linkcheck（build.yml）は、その PR が足したリンクしか引かない。外のサイトは、この repo の
+# 変更と関わりなく応えなくなるので、全部を PR ごとに引くと、関わりの無い PR が外のサイトの一時の
+# 不調で落ちる（2026-12-23 に browserhive-warc-spec で、README の 1 行を直す PR が rfc-editor.org の
+# 時間切れで落ちた。CAPTURE-582）。その代わりに、前から在るリンクが切れたことは、ここが見つける。
+#
+# 引くのは、main のリンクの一覧（build.yml の linkcheck の job が、main への push のたびに cache に
+# 残す）。原稿は焼き直さない: リンクは焼いた文書から拾うが、参考文献は原稿の localBiblio に書いて
+# あり、ReSpec も同梱なので、焼いた文書のリンクは main が動かない限り変わらない。
+#
+# 赤は、見に行かないと気づけない。だから issue（label は linkwatch）を 1 つ立て、在れば本文を
+# 差し替える。「応えない」だけの日は、外のサイトの一時の不調のことが多いので、赤にするだけで
+# 立てない。前の毎日の回も赤だった時（ドメインごと無くなった時など）は立てる。
+#
+# 赤になったら:
+#   切れている  リンクを直す
+#   応えない    外のサイトの不調のことがある。時間を置いて手で起こし直し（workflow_dispatch）、
+#               続くならリンクを直す
+#   一覧が無い  CI の workflow（build.yml）を main で手で起こすと、作り直す
+#
+# 定期実行は既定ブランチの workflow しか動かない。公開の repo では、60 日のあいだ repo に動きが
+# 無いと GitHub が定期実行を止める（止まると一覧の cache も 7 日で消え、PR の linkcheck は
+# 全部のリンクを引く形に戻る）。
+on:
+  schedule:
+    - cron: "23 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # いちばん新しい一覧を取るために、当たらない key を渡して restore-keys の前方一致で引く。
+      # ここで読むことが、cache を残すことにもなる（7 日読まれない cache は消える）。
+      - name: main のリンクの一覧を取る
+        uses: actions/cache/restore@v6
+        with:
+          path: linkcheck/main-links.txt
+          key: linkcheck-main-links-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: linkcheck-main-links-
+
+      - id: links
+        name: Every link on main resolves
+        run: |
+          mkdir -p linkcheck
+          code=0
+          python3 scripts/check-links.py --check all --links linkcheck/main-links.txt > linkcheck/out.txt || code=$?
+          cat linkcheck/out.txt
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+
+      - name: Open or update the linkwatch issue
+        if: failure() && steps.links.outcome == 'failure'
+        uses: actions/github-script@v7
+        env:
+          CODE: ${{ steps.links.outputs.code }}
+        with:
+          script: |
+            const label = 'linkwatch';
+            // check-links.py の終了コード 3 は「切れている物は無いが、応えない物が在る」。
+            if (process.env.CODE === '3') {
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                ...context.repo, workflow_id: 'linkwatch.yml',
+                event: 'schedule', status: 'completed', per_page: 1,
+              });
+              const last = data.workflow_runs[0];
+              if (!last || last.conclusion !== 'failure') {
+                core.notice('応えないだけで、前の毎日の回は赤でなかった。issue は立てない');
+                return;
+              }
+            }
+
+            const lines = require('fs').readFileSync('linkcheck/out.txt', 'utf8')
+              .split('\n').filter((l) => l.startsWith('::error::'))
+              .map((l) => `- ${l.slice('::error::'.length)}`);
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              ...(lines.length ? lines : ['- 誤りの行が無い。回の log を見る']),
+              '',
+              `見つけた回: ${run}`,
+              '',
+              '直し方は `.github/workflows/linkwatch.yml` の頭に書いてある。',
+              '',
+              '<sub>linkwatch が自動で更新しています。直ったら手で閉じてください。</sub>',
+            ].join('\n');
+
+            const { data: open } = await github.rest.issues.listForRepo({
+              ...context.repo, state: 'open', labels: label,
+            });
+            if (open.length) {
+              await github.rest.issues.update({ ...context.repo, issue_number: open[0].number, body });
+              core.notice(`既存の issue #${open[0].number} を更新した`);
+            } else {
+              const { data: created } = await github.rest.issues.create({
+                ...context.repo, title: '外のリンクが切れているか、応えません', body, labels: [label],
+              });
+              core.notice(`issue #${created.number} を立てた`);
+            }
