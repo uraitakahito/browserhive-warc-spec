@@ -11,6 +11,10 @@ name: linkwatch
 # 残す）。原稿は焼き直さない: リンクは焼いた文書から拾うが、参考文献は原稿の localBiblio に書いて
 # あり、ReSpec も同梱なので、焼いた文書のリンクは main が動かない限り変わらない。
 #
+# 赤は、見に行かないと気づけない。だから issue（label は linkwatch）を 1 つ立て、在れば本文を
+# 差し替える。「応えない」だけの日は、外のサイトの一時の不調のことが多いので、赤にするだけで
+# 立てない。前の毎日の回も赤だった時（ドメインごと無くなった時など）は立てる。
+#
 # 赤になったら:
 #   切れている  リンクを直す
 #   応えない    外のサイトの不調のことがある。時間を置いて手で起こし直し（workflow_dispatch）、
@@ -27,6 +31,8 @@ on:
 
 permissions:
   contents: read
+  actions: read
+  issues: write
 
 jobs:
   check:
@@ -43,5 +49,60 @@ jobs:
           key: linkcheck-main-links-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: linkcheck-main-links-
 
-      - name: Every link on main resolves
-        run: python3 scripts/check-links.py --check all --links linkcheck/main-links.txt
+      - id: links
+        name: Every link on main resolves
+        run: |
+          mkdir -p linkcheck
+          code=0
+          python3 scripts/check-links.py --check all --links linkcheck/main-links.txt > linkcheck/out.txt || code=$?
+          cat linkcheck/out.txt
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+
+      - name: Open or update the linkwatch issue
+        if: failure() && steps.links.outcome == 'failure'
+        uses: actions/github-script@v7
+        env:
+          CODE: ${{ steps.links.outputs.code }}
+        with:
+          script: |
+            const label = 'linkwatch';
+            // check-links.py の終了コード 3 は「切れている物は無いが、応えない物が在る」。
+            if (process.env.CODE === '3') {
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                ...context.repo, workflow_id: 'linkwatch.yml',
+                event: 'schedule', status: 'completed', per_page: 1,
+              });
+              const last = data.workflow_runs[0];
+              if (!last || last.conclusion !== 'failure') {
+                core.notice('応えないだけで、前の毎日の回は赤でなかった。issue は立てない');
+                return;
+              }
+            }
+
+            const lines = require('fs').readFileSync('linkcheck/out.txt', 'utf8')
+              .split('\n').filter((l) => l.startsWith('::error::'))
+              .map((l) => `- ${l.slice('::error::'.length)}`);
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              ...(lines.length ? lines : ['- 誤りの行が無い。回の log を見る']),
+              '',
+              `見つけた回: ${run}`,
+              '',
+              '直し方は `.github/workflows/linkwatch.yml` の頭に書いてある。',
+              '',
+              '<sub>linkwatch が自動で更新しています。直ったら手で閉じてください。</sub>',
+            ].join('\n');
+
+            const { data: open } = await github.rest.issues.listForRepo({
+              ...context.repo, state: 'open', labels: label,
+            });
+            if (open.length) {
+              await github.rest.issues.update({ ...context.repo, issue_number: open[0].number, body });
+              core.notice(`既存の issue #${open[0].number} を更新した`);
+            } else {
+              const { data: created } = await github.rest.issues.create({
+                ...context.repo, title: '外のリンクが切れているか、応えません', body, labels: [label],
+              });
+              core.notice(`issue #${created.number} を立てた`);
+            }

@@ -128,7 +128,7 @@ class CheckLinks(unittest.TestCase):
         self.write_doc("1.0.0", "/ok", "/redir-hang")
         base = self.write_list("/ok")
         code, out = self.run_check("--check", "new", "--base", base)
-        self.assertEqual(code, 1, out)
+        self.assertEqual(code, 3, out)
         self.assertEqual(FakeSite.hits.get("/redir-hang"), 3, out)
         self.assertIn("3 回試して応えない", out)
         self.assertNotIn("切れている）", out)
@@ -150,7 +150,7 @@ class CheckLinks(unittest.TestCase):
     def test_毎日の回は応えないサイトを_3_回引いてから赤にする(self):
         self.write_doc("1.0.0", "/hang", "/busy")
         code, out = self.run_check("--check", "all")
-        self.assertEqual(code, 1, out)
+        self.assertEqual(code, 3, out)
         self.assertEqual(FakeSite.hits, {"/hang": 3, "/busy": 3})
         self.assertIn("確かめた 2 本: 通った 0・切れている 0・応えない 2", out)
 

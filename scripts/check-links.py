@@ -23,6 +23,9 @@
 #   応えない    429・5xx と、curl が落ちた時（時間切れ・繋がらない・名前が引けない）。間を置いて
 #               引き直し、最後まで駄目なら「応えない」。切れているとは限らない
 #
+# 終了コード: 0 = みな通った・1 = 切れている物が在る・3 = 切れている物は無いが応えない物が在る・
+# 2 = 確かめていない（読む物が無い・引数の誤り）。linkwatch.yml が、issue を立てるかをこれで分ける。
+#
 # curl の終了コードと応えの数字は、別々に読む。前は `$(curl -w '%{http_code}' … || echo 000)` で
 # 1 つの字に繋いでいたので、転送の途中（301 の後）で時間が切れると `301000`、応えが無いと
 # `000000` になり、引き直しの枝（000）に当たらずに 1 回で落ちていた。
@@ -89,6 +92,8 @@ def explain_broken(url, code, owner):
     # 2026-12-20 に browserhive-specs で、warc-spec 1.9.0 を指す PR の linkcheck が warc-spec の
     # merge の 4 分半前に走って落ち、流し直すと通ったので揺れと見られた（CAPTURE-572）。
     # 404 は正しかったので、待たずに落とす。代わりに、揺れでないと分かる文にする。
+    # （待たない訳: この型は数分待っても緑にならず、Pages の 404 は CDN が cache するので、
+    # 待つ長さの根拠も取れない）
     sibling = sibling_of(url, owner)
     if code == "404" and sibling:
         return (f"{url} -> 404。指す先 {sibling} にこの版が無い。版の書き違いか、{sibling} の PR が"
@@ -217,7 +222,9 @@ def main():
                   "切れているとは限らない: 時間を置いて流し直し、続くならリンクを直す）")
     print(f"確かめた {len(targets)} 本: 通った {len(targets) - broken - unreachable}・"
           f"切れている {broken}・応えない {unreachable}")
-    return 1 if broken or unreachable else 0
+    if broken:
+        return 1
+    return 3 if unreachable else 0
 
 
 if __name__ == "__main__":

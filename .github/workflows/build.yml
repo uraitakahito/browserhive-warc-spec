@@ -115,7 +115,8 @@ jobs:
 
       # PR は、main のリンクの一覧と比べて、足したリンクだけを引く。一覧は、main の回が下の step で
       # cache に残した物。cache は既定ブランチの物を PR から読めるが、PR からは既定ブランチの
-      # cache に書けないので、PR が一覧を書き換えて検査を逃れる道は無い。
+      # cache に書けないので、PR が main やほかの PR の読む一覧を書き換える道は無い（PR が自分の
+      # workflow を書き換えることはできる。それはレビューで見る）。
       # いちばん新しい一覧を取るために、当たらない key を渡して restore-keys の前方一致で引く。
       # cache が無ければ（7 日読まれないと消える。毎日の回が読むので、ふつうは残る）、
       # check-links.py がみな足した物として引く。
@@ -140,8 +141,25 @@ jobs:
 
       # 一覧は「main に在るリンク」で、通ったリンクではない（切れたリンクが main に在る間も、
       # 関わりの無い PR は落とさない。赤にするのは毎日の回）。main の回だけが書く。
-      - name: main のリンクの一覧を残す
+      #
+      # 読む側は、いちばん後に作られた一覧を取る。だから、main の先頭でない commit の回（push が
+      # 続いて前の回が後に終わった・前の回を後から流し直した）は残さない。残すと、新しいリンクが
+      # 毎日の回から漏れる。先頭を読めなければ赤にする（黙って残さないと、同じ漏れ方をする）。
+      - name: この回が main の先頭かを見る
+        id: head
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          HEAD_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [ "$HEAD_SHA" = "$GITHUB_SHA" ]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main の先頭は ${HEAD_SHA}。この回（${GITHUB_SHA}）の一覧は残さない"
+          fi
+
+      - name: main のリンクの一覧を残す
+        if: steps.head.outputs.latest == 'true'
         uses: actions/cache/save@v6
         with:
           path: linkcheck/main-links.txt
