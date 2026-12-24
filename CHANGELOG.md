@@ -8,6 +8,7 @@ BrowserHive WARC Profile の版ごとの変更。
 
 | 版 | 日付 | 一言で |
 |---|---|---|
+| [1.10.0](https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/) | 2026-12-25 | http(s) の URL の `WARC-Target-URI` は、ブラウザが知らせた字のまま書く（RFC 3986 の認めない字も）。WARC 1.1 の求めから外れるただ 1 つの例外として、Conformance に書く |
 | [1.9.0](https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/) | 2026-12-21 | `WARC-Block-Digest`・`WARC-Payload-Digest` の値を `sha256:` と小文字の 16 進 64 字に決める（1.8.0 までは埋めない base32） |
 | [1.8.0](https://uraitakahito.github.io/browserhive-warc-spec/1.8.0/) | 2026-11-28 | 写しとスクリーンショットの時点 `after-behaviors` を `after-capture-scripts` に改め、語 capture scripts を定義する。決まりはほかに 1.7.0 と同じ |
 | [1.7.0](https://uraitakahito.github.io/browserhive-warc-spec/1.7.0/) | 2026-11-28 | `http-message-length` を `request` レコードにも掛け、本文のある `request` は長さを持つ。本文を得られなかった `request` は `WARC-Truncated: unspecified` を持ち、長さを外す |
@@ -29,6 +30,27 @@ BrowserHive WARC Profile の版ごとの変更。
   1.28.0・1.29.0 は 1.7.0 を指す
 - **1.6.0:** 同じく 1.28.0 と書いていたのを、この版を求める WACZ Profile の版は無い（1.28.0 は 1.5.0 から 1.7.0 へ移った）と直した。
   下の 1.7.0 の「1.6.0 について」のとおり
+
+---
+
+## 1.10.0
+
+`WARC-Target-URI` の字の決まりを、新しい節「Characters of the target URI」（`#target-uri-characters`）に足した。
+`http`・`https` の URL を、URI の全部としても、写しやスクリーンショットの URI の終わりとしても書くとき、ブラウザが
+そのまま残した字を percent-encoding せず、percent-encoding された octet を字に戻さない（MUST NOT）。残す字は、
+どれもブラウザが知らせたとおりに書く。`data:` の URL など、ほかの URI は RFC 3986 の形で書く（MUST）。Chromium は、query の `|` `{` `}` `^` `` ` `` `[` `]` `\` と半端な `%`、path の `[` `]`
+と半端な `%` をそのまま送るので、そうした URL の `WARC-Target-URI` は RFC 3986 の形にならない。
+
+- 1.9.0 までの Conformance は「WARC 1.1 の要求を取り除かず、緩めない」「外れるのは勧めと記述からだけ」と書いていたが、
+  BrowserHive は 1.9.0 までも同じ字で書いていた。1.10.0 は、これを WARC 1.1 の求めから外れるただ 1 つの例外として
+  Conformance に書き、節がその範囲を限る。導入の「WARC 1.1 の求めは何も変えない」と、隠すシークレットの節の
+  「`WARC-Target-URI` は URI のまま」も、この例外を指すように直した
+- percent-encoding しない訳は、節の注に書いた。アーカイブを配る読み手は、ページが求める URL の字で記録を引くので、
+  percent-encoding すると引き当てが外れ、時刻を見ない緩い引き当てで別の取り込みの応答を配る読み手がある。
+  `|` と `%7C` の別々のリクエストも 1 つの URI に重なる
+- 参考文献に RFC 3986 を足した
+- 冒頭の注の、この版を求める WACZ Profile の版を 1.33.0 にした
+- レコードの中身は 1.9.0 と同じ（BrowserHive が書く字は変わらない）
 
 ---
 

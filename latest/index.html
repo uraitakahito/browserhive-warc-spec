@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>BrowserHive WARC Profile 1.9.0</title>
+<title>BrowserHive WARC Profile 1.10.0</title>
 <!--
   ReSpec is bundled in this repository and loaded by a relative path. GitHub
   Pages serves the main branch as it is, so the script runs in the reader's
@@ -43,6 +43,13 @@
         date: "March 1997",
         publisher: "IETF",
       },
+      RFC3986: {
+        title: "Uniform Resource Identifier (URI): Generic Syntax",
+        href: "https://www.rfc-editor.org/rfc/rfc3986",
+        authors: ["T. Berners-Lee", "R. Fielding", "L. Masinter"],
+        date: "January 2005",
+        publisher: "IETF",
+      },
       RFC9112: {
         title: "HTTP/1.1",
         href: "https://www.rfc-editor.org/rfc/rfc9112",
@@ -76,7 +83,7 @@
     the WARC records BrowserHive writes. They moved here so that a WARC file can
     name the rules it follows by itself (see <a href="#warcinfo"></a>), and so
     that a file read apart from its package still means what it says.
-    BrowserHive WACZ Profile 1.31.0 requires the WARC files of a package to
+    BrowserHive WACZ Profile 1.33.0 requires the WARC files of a package to
     conform to this version.
   </p>
   <p class="note" title="Not the WARC-Profile field">
@@ -96,7 +103,8 @@
     only while the file is being written.
   </p>
   <p>
-    This profile fixes them. It changes nothing [[WARC]] requires, and a
+    This profile fixes them. It changes only one thing [[WARC]] requires, the
+    characters of a target URI (see <a href="#target-uri-characters"></a>), and a
     <a>redacted record</a>, which holds less than [[WARC]] recommends, says so in
     its own fields (see Conformance). Most of the records it adds are
     <code>metadata</code> records, which a reader unaware
@@ -125,16 +133,20 @@
     Conformance is a property of files, not of the software that writes them.
   </p>
   <p>
-    A conforming file is a conforming [[WARC]] file. This specification adds
-    requirements. It removes none of the requirements of [[WARC]] and relaxes
-    none of them. A WARC file that conforms to a version of this specification
+    A conforming file is a conforming [[WARC]] file, but for one exception: the
+    <code>WARC-Target-URI</code> of a record whose URI is an <code>http</code> or
+    <code>https</code> URL, or ends with one, can hold characters that
+    [[RFC3986]] does not allow in a URI (see <a href="#target-uri-characters"></a>).
+    This specification adds requirements. Apart from that exception, it removes
+    none of the requirements of [[WARC]] and relaxes none of them. A WARC file that conforms to a version of this specification
     is called a <dfn>BrowserHive WARC</dfn> file. This specification sets no
     requirement on what any other WARC file holds.
   </p>
   <p>
     Where this specification departs from [[WARC]], it departs from what
-    [[WARC]] recommends or describes, never from what it requires, and the
-    section that defines the record says so. For example, the payload of an
+    [[WARC]] recommends or describes, and the section that defines the record
+    says so. The one departure from what [[WARC]] requires is the exception
+    above, which <a href="#target-uri-characters"></a> bounds. For example, the payload of an
     exchange is the body with its content-coding removed, written in the form
     of HTTP/1.1 (see <a href="#exchanges"></a>), and a <a>redacted record</a>
     holds less than [[WARC]] recommends, and says so in its own
@@ -176,7 +188,7 @@
       <tr><td><code>conformsTo</code></td><td>yes</td>
           <td>The URL of the version of this specification the file claims to
           satisfy. For this version,
-          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/</code>.
+          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/</code>.
           The field <em class="rfc2119">MUST</em> appear exactly once.</td></tr>
       <tr><td><code>format</code></td><td>yes</td>
           <td><code>WARC File Format 1.1</code>.</td></tr>
@@ -197,11 +209,11 @@ WARC-Record-ID: &lt;urn:uuid:0b7e8a52-6a63-4f0e-9d0b-6f1c2a3e4d5f&gt;
 WARC-Date: 2026-11-01T02:14:31.882Z
 WARC-Filename: data-000.browserhive.warc.gz
 Content-Type: application/warc-fields
-Content-Length: 203
+Content-Length: 204
 
 software: browserhive/32.1.0
 format: WARC File Format 1.1
-conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/
+conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/
 robots-policy: ignore
 description: Capture of https://shop.example/</pre>
   <p>
@@ -301,6 +313,55 @@ description: Capture of https://shop.example/</pre>
     written in HTTP/1.1 form, and the protocol version that carried it is not
     recorded in the payload.
   </p>
+
+  <section id="target-uri-characters">
+    <h3>Characters of the target URI</h3>
+    <p>
+      [[WARC]] has <code>WARC-Target-URI</code> be a URI as [[RFC3986]] defines
+      it. A browser does not always send a URL in that form: it leaves some
+      characters as they are that [[RFC3986]] does not allow. Chromium, for
+      example, sends <code>|</code>, <code>{</code>, <code>}</code>,
+      <code>^</code>, <code>`</code>, <code>[</code>, <code>]</code>,
+      <code>\</code>, and a <code>%</code> not followed by two hexadecimal
+      digits, as they are in the query, and <code>[</code>, <code>]</code> and
+      such a <code>%</code> as they are in the path.
+    </p>
+    <p>
+      Where the producer writes an <code>http</code> or <code>https</code> URL
+      into <code>WARC-Target-URI</code>, as the whole of the URI or as its end
+      (see <a href="#snapshots"></a> and <a href="#screenshots"></a>), it
+      <em class="rfc2119">MUST NOT</em> write a percent-encoded octet in place of
+      a character the browser left as it was, nor the other way round: each
+      character it keeps from the URL is written as the browser reported it.
+      Which part of the URL it keeps is for the section that defines the record
+      to say (a snapshot and a screenshot keep the URL without its fragment),
+      and the values of hidden secrets are replaced as
+      <a href="#redacted-records"></a> says. Where the
+      browser leaves a character that [[RFC3986]] does not allow, the URI
+      therefore holds that character, and the record falls outside what
+      [[WARC]] requires of <code>WARC-Target-URI</code>. That is the only way in
+      which a <a>BrowserHive WARC</a> file departs from what [[WARC]] requires. In
+      an <code>http</code> or <code>https</code> URL, a browser writes a space,
+      <code>"</code>, <code>&lt;</code> and <code>&gt;</code> percent-encoded, so
+      such a URL never holds them. Any other URI, such as a <code>data:</code>
+      URL, the producer <em class="rfc2119">MUST</em> write in the form
+      [[RFC3986]] defines, percent-encoding each character that [[RFC3986]] does
+      not allow and leaving each percent-encoded octet as it is. The
+      request-target in the request line of a <code>request</code> record has
+      the same characters as the path and query of its
+      <code>WARC-Target-URI</code>.
+    </p>
+    <p class="note" title="Why the characters are not percent-encoded">
+      Readers that serve archived pages look a record up by the URL that the
+      archived page asks for, with the characters the browser gives it, and
+      compare the strings. If the producer percent-encoded the characters above,
+      that lookup would miss. Some readers then fall back to a looser match that
+      ignores the time of the record, and serve the response of another capture
+      of the same URL. Percent-encoding would also fold two different requests,
+      one with <code>|</code> and one with <code>%7C</code>, into one URI, and a server can answer them differently, so the file could no longer
+      say which of them was asked for.
+    </p>
+  </section>
 </section>
 
 <section id="payloads">
@@ -503,7 +564,8 @@ Content-Type: application/octet-stream
   </p>
   <p>
     A <code>WARC-Target-URI</code> stays a URI, which [[WARC]] requires and which
-    has to have a scheme. Where replacing takes away the scheme of the URI, as it
+    has to have a scheme (apart from the characters that
+    <a href="#target-uri-characters"></a> allows outside [[RFC3986]]). Where replacing takes away the scheme of the URI, as it
     does when a value begins with it, the producer <em class="rfc2119">MUST</em>
     write that scheme and a colon in front of the result: with the value
     <code>https://shop.example/a</code>, the URI
