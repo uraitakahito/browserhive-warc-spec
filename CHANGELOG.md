@@ -36,9 +36,9 @@ BrowserHive WARC Profile の版ごとの変更。
 ## 1.10.0
 
 `WARC-Target-URI` の字の決まりを、新しい節「Characters of the target URI」（`#target-uri-characters`）に足した。
-`http`・`https` の URL を、URI の全部としても、写しやスクリーンショットの URI の終わりとしても、ブラウザが知らせた
-字のまま書く（MUST）。ブラウザがそのまま残した字を percent-encoding せず、percent-encoding された octet を字に
-戻さない（MUST NOT）。Chromium は、query の `|` `{` `}` `^` `` ` `` `[` `]` `\` と半端な `%`、path の `[` `]`
+`http`・`https` の URL を、URI の全部としても、写しやスクリーンショットの URI の終わりとしても書くとき、ブラウザが
+そのまま残した字を percent-encoding せず、percent-encoding された octet を字に戻さない（MUST NOT）。残す字は、
+どれもブラウザが知らせたとおりに書く。`data:` の URL など、ほかの URI は RFC 3986 の形で書く（MUST）。Chromium は、query の `|` `{` `}` `^` `` ` `` `[` `]` `\` と半端な `%`、path の `[` `]`
 と半端な `%` をそのまま送るので、そうした URL の `WARC-Target-URI` は RFC 3986 の形にならない。
 
 - 1.9.0 までの Conformance は「WARC 1.1 の要求を取り除かず、緩めない」「外れるのは勧めと記述からだけ」と書いていたが、

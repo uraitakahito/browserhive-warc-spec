@@ -307,16 +307,19 @@ description: Capture of https://shop.example/</pre>
     <p>
       producer が <code>http</code> か <code>https</code> の URL を、URI の全部として、またはその
       終わりとして（<a href="#snapshots"></a> と <a href="#screenshots"></a> を参照）
-      <code>WARC-Target-URI</code> に書くときは、URL の字をブラウザが知らせたとおりに、隠す
-      シークレットの値を置き換えて（<a href="#redacted-records"></a> を参照）書かなければならず
-      （<em class="rfc2119">MUST</em>）、ブラウザがそのまま残した字の代わりに percent-encoding した
-      octet を書いても、その逆をしてもなりません（<em class="rfc2119">MUST NOT</em>）。ブラウザが
+      <code>WARC-Target-URI</code> に書くときは、ブラウザがそのまま残した字の代わりに
+      percent-encoding した octet を書いても、その逆をしてもなりません（<em class="rfc2119">MUST NOT</em>）。
+      URL から残す字は、どれもブラウザが知らせたとおりに書きます。URL のどの部分を残すかは、そのレコードを
+      定める節が言い（写しとスクリーンショットは断片を除いた URL を残します）、隠すシークレットの値は
+      <a href="#redacted-records"></a> のとおりに置き換えます。ブラウザが
       [[RFC3986]] の認めない字を残したときは、URI はその字を持ち、そのレコードは [[WARC]] が
       <code>WARC-Target-URI</code> に求めることから外れます。<a>BrowserHive WARC</a> ファイルが
-      [[WARC]] の求めることから外れるのは、この 1 つだけです。ブラウザは空白・<code>"</code>・
-      <code>&lt;</code>・<code>&gt;</code> を percent-encoding して書くので、producer が書く URI は
-      それらを持たず、ほかの URI（<code>data:</code> の URL など）は [[RFC3986]] が定める形を
-      保ちます。<code>request</code> レコードのリクエスト行の request-target は、その
+      [[WARC]] の求めることから外れるのは、この 1 つだけです。<code>http</code> と <code>https</code>
+      の URL では、ブラウザは空白・<code>"</code>・<code>&lt;</code>・<code>&gt;</code> を
+      percent-encoding して書くので、そうした URL はそれらを持ちません。ほかの URI（<code>data:</code>
+      の URL など）は、producer が [[RFC3986]] の定める形で書かなければなりません
+      （<em class="rfc2119">MUST</em>）。[[RFC3986]] が認めない字は percent-encoding し、percent-encoding
+      された octet はそのまま残します。<code>request</code> レコードのリクエスト行の request-target は、その
       <code>WARC-Target-URI</code> の path と query と同じ字を持ちます。
     </p>
     <p class="note" title="なぜ percent-encoding しないのか">

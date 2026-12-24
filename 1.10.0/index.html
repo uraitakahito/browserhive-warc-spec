@@ -330,19 +330,23 @@ description: Capture of https://shop.example/</pre>
       Where the producer writes an <code>http</code> or <code>https</code> URL
       into <code>WARC-Target-URI</code>, as the whole of the URI or as its end
       (see <a href="#snapshots"></a> and <a href="#screenshots"></a>), it
-      <em class="rfc2119">MUST</em> write the characters of the URL as the
-      browser reported them, with the values of hidden secrets replaced (see
-      <a href="#redacted-records"></a>), and
       <em class="rfc2119">MUST NOT</em> write a percent-encoded octet in place of
-      a character the browser left as it was, nor the other way round. Where the
+      a character the browser left as it was, nor the other way round: each
+      character it keeps from the URL is written as the browser reported it.
+      Which part of the URL it keeps is for the section that defines the record
+      to say (a snapshot and a screenshot keep the URL without its fragment),
+      and the values of hidden secrets are replaced as
+      <a href="#redacted-records"></a> says. Where the
       browser leaves a character that [[RFC3986]] does not allow, the URI
       therefore holds that character, and the record falls outside what
       [[WARC]] requires of <code>WARC-Target-URI</code>. That is the only way in
-      which a <a>BrowserHive WARC</a> file departs from what [[WARC]] requires. A
-      browser writes a space, <code>"</code>, <code>&lt;</code> and
-      <code>&gt;</code> percent-encoded, so a URI that the producer writes never
-      holds them, and any other URI, such as a <code>data:</code> URL,
-      keeps the form [[RFC3986]] defines. The
+      which a <a>BrowserHive WARC</a> file departs from what [[WARC]] requires. In
+      an <code>http</code> or <code>https</code> URL, a browser writes a space,
+      <code>"</code>, <code>&lt;</code> and <code>&gt;</code> percent-encoded, so
+      such a URL never holds them. Any other URI, such as a <code>data:</code>
+      URL, the producer <em class="rfc2119">MUST</em> write in the form
+      [[RFC3986]] defines, percent-encoding each character that [[RFC3986]] does
+      not allow and leaving each percent-encoded octet as it is. The
       request-target in the request line of a <code>request</code> record has
       the same characters as the path and query of its
       <code>WARC-Target-URI</code>.
@@ -560,7 +564,7 @@ Content-Type: application/octet-stream
   </p>
   <p>
     A <code>WARC-Target-URI</code> stays a URI, which [[WARC]] requires and which
-    has to have a scheme (it keeps only the characters that
+    has to have a scheme (apart from the characters that
     <a href="#target-uri-characters"></a> allows outside [[RFC3986]]). Where replacing takes away the scheme of the URI, as it
     does when a value begins with it, the producer <em class="rfc2119">MUST</em>
     write that scheme and a colon in front of the result: with the value
