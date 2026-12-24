@@ -4,11 +4,14 @@
 （BrowserHive WARC Profile）。[WARC 1.1](https://iipc.github.io/warc-specifications/specifications/warc-format/warc-1.1/)
 の上に、BrowserHive がどのレコードをどの形で書くかを定める。
 この仕様に適合する WARC ファイルを **BrowserHive WARC** と呼ぶ（1.4.0 から仕様の Conformance で定義）。
-BrowserHive WARC はどれも WARC 1.1 のファイルでもある。
+BrowserHive WARC はどれも WARC 1.1 のファイルでもある。ただ 1 つの例外は、http(s) の URL の
+`WARC-Target-URI` が、ブラウザの送った字のまま RFC 3986 の認めない字を持ちうること（1.10.0 から仕様の
+Conformance と節「Characters of the target URI」に書く）。
 
 | 仕様 | 版 | 日本語訳 |
 |---|---|---|
-| [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/) | **1.9.0** | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/ja/) |
+| [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/) | **1.10.0** | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/ja/) |
+| [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/) | 1.9.0 | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/ja/) |
 | [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.8.0/) | 1.8.0 | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.8.0/ja/) |
 | [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.7.0/) | 1.7.0 | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.7.0/ja/) |
 | [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.6.0/) | 1.6.0 | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.6.0/ja/) |
@@ -56,4 +59,4 @@ CI（`.github/workflows/build.yml`）は公開の経路に居らず、検査だ�
   が引き、切れた物・応えないサイトを赤にする。判定は `scripts/check-links.py`）
 - そのリンクの判定が、偽のサイトに当てた試験（`scripts/test-check-links.py`）を通ること
 
-ローカルで見るには `1.9.0/index.html` をブラウザで開く。
+ローカルで見るには `1.10.0/index.html` をブラウザで開く。
