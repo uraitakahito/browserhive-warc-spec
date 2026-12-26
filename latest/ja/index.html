@@ -754,15 +754,20 @@ encodedDataLength: 4821</pre>
           数えない。<code>reason</code> が <code>evicted</code> のときは、producer がそのリクエストを
           追うのを止める前に、ブラウザがそう報せていたときに在り、そのときに限って在る。
           <code>reason</code> が <code>not-recorded</code> のときは必須で、producer が見たヘッダ部の
-          レスポンスのステータスコード（producer がページより先に見たものでも）。</td></tr>
+          レスポンスのステータスコード。ページ（または producer が記録するブラウザの部分）がそれを受けたとブラウザが
+          報せたかどうかに関わらない。</td></tr>
       <tr><td><code>target</code></td><td>下を参照</td>
-          <td>何がリクエストを出したか。値は <a href="#records-of-withheld-requests"></a> の同じ名前の欄と同じ。
+          <td>リクエストを出したブラウザの部分: <code>page</code>、<code>iframe</code>（ブラウザがページと別に
+          走らせるフレーム。多くは別サイトのもの）、<code>worker</code>（dedicated worker）、
+          <code>service_worker</code>、<code>shared_worker</code>。
           <code>reason</code> が <code>not-recorded</code> のときは必須。そのほかでは、producer は
           書いてもよい（<em class="rfc2119">MAY</em>）。</td></tr>
       <tr><td><code>count</code></td><td>いいえ</td>
-          <td><code>reason</code> が <code>not-recorded</code> のとき、レコードが表すリクエストの数（10 進の数）。
-          無ければ 1。producer は、URL・<code>target</code>・メソッド・<code>status</code> の同じリクエストを、
-          1 つのレコードにしてもよい（<em class="rfc2119">MAY</em>）。</td></tr>
+          <td><code>reason</code> が <code>not-recorded</code> のとき、レコードが表すリクエストの数: 1 以上の
+          10 進の整数。無ければ 1。producer は、URL・<code>target</code>・メソッド・<code>status</code> の同じ
+          リクエストを、1 つのレコードにしてもよい（<em class="rfc2119">MAY</em>）。ほかの <code>reason</code> の
+          レコードに書いてはならず（<em class="rfc2119">MUST NOT</em>）、読み手はそこでは無視し
+          なければならない（<em class="rfc2119">MUST</em>）。</td></tr>
       <tr><td><code>endUnobservable</code></td><td>いいえ</td>
           <td>ブラウザが、リクエストの終わりを、producer の聞いていないブラウザの部分
           （ページと別に動かすフレームや worker など）へ報せるとき <code>true</code>。そのほかは無い。</td></tr>
@@ -784,9 +789,10 @@ encodedDataLength: 4821</pre>
     <li><code>evicted</code> —— producer が、使うメモリを抑えるために、リクエストが終わる前に
         それを追うのを止めた。その後にブラウザがそのリクエストについて報せたことは、記録されない。</li>
     <li><code>not-recorded</code> —— producer はリクエストを通し、それへのレスポンスのヘッダ部が
-        届いたのを見たが、交信のほかは何も記録しなかった: ブラウザはその残りを、producer が交信を記録しない
-        ブラウザの部分（service worker や shared worker など）へ報せた
-        （どの部分を記録するかは [[BROWSERHIVE-WACZ-PROFILE]] が述べる）。producer はこのレコードを、記録を止めるときに
+        届いたのを見たが、交信のほかは何も記録しなかった。多くは、ブラウザがその残りを、producer が交信を記録しない
+        ブラウザの部分（service worker や shared worker など）へ報せたもの
+        （どの部分を記録するかは [[BROWSERHIVE-WACZ-PROFILE]] が述べる）。producer が聞き始めるのが遅れた部分のものや、
+        記録を止める直前にページへ渡したレスポンスのこともある。producer はこのレコードを、記録を止めるときに
         書く。ほかのレコードを書いたリクエストには書いてはならず（<em class="rfc2119">MUST NOT</em>）、
         記録を止めたとき、本文を読むためにまだレスポンスを留めていたリクエストにも書いてはならない
         （<em class="rfc2119">MUST NOT</em>）: ページはそのレスポンスの何も受けていなかった。</li>
@@ -834,8 +840,8 @@ status: 206</pre>
     ほかの unfinished request のレコードの URL と分けて一覧にします。
   </p>
   <p>
-    <code>reason</code> が <code>not-recorded</code> のレコードは、ブラウザのある部分が受け始めたレスポンスの本文を
-    このファイルが持たず、producer がその部分の交信を記録しないことを言います —— レスポンスが送る本文を持たない場合
+    <code>reason</code> が <code>not-recorded</code> のレコードは、ブラウザに届いたレスポンスの本文を
+    このファイルが持たず、producer がその交信のほかを何も記録しなかったことを言います —— レスポンスが送る本文を持たない場合
     （上と同じ）を除いて。[[BROWSERHIVE-WACZ-PROFILE]] は、自身の定める条件で、そうしたレコードの URL を、
     ほかの unfinished request のレコードの URL と分けて一覧にします。
   </p>

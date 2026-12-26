@@ -843,18 +843,23 @@ encodedDataLength: 4821</pre>
           the browser had so reported before the producer stopped tracking the
           request. For the <code>reason</code> <code>not-recorded</code>,
           required: the status code of the response whose header section the
-          producer saw, though the producer saw it before the page did.</td></tr>
+          producer saw, whether or not the browser reported that the page, or
+          any part of the browser the producer records, received it.</td></tr>
       <tr><td><code>target</code></td><td>see below</td>
-          <td>What made the request, with the values of the field of the same
-          name in <a href="#records-of-withheld-requests"></a>. Required for the
-          <code>reason</code> <code>not-recorded</code>; the producer
-          <em class="rfc2119">MAY</em> write it otherwise.</td></tr>
+          <td>The part of the browser that made the request: <code>page</code>,
+          <code>iframe</code> (a frame the browser runs apart from the page,
+          typically one from another site), <code>worker</code> (a dedicated
+          worker), <code>service_worker</code> or <code>shared_worker</code>.
+          Required for the <code>reason</code> <code>not-recorded</code>; the
+          producer <em class="rfc2119">MAY</em> write it otherwise.</td></tr>
       <tr><td><code>count</code></td><td>no</td>
           <td>For the <code>reason</code> <code>not-recorded</code>, the number of
-          requests the record stands for, as a decimal number. Absent means 1.
-          The producer <em class="rfc2119">MAY</em> write one record for requests
-          with the same URL, <code>target</code>, method and
-          <code>status</code>.</td></tr>
+          requests the record stands for: a decimal integer of 1 or more. Absent
+          means 1. The producer <em class="rfc2119">MAY</em> write one record for
+          requests with the same URL, <code>target</code>, method and
+          <code>status</code>. The producer <em class="rfc2119">MUST NOT</em>
+          write it on a record with another <code>reason</code>, and a reader
+          <em class="rfc2119">MUST</em> ignore it there.</td></tr>
       <tr><td><code>endUnobservable</code></td><td>no</td>
           <td><code>true</code> when the browser reports the end of the request to
           a part of itself the producer does not listen to, such as a frame the
@@ -882,11 +887,13 @@ encodedDataLength: 4821</pre>
         about the request afterwards is not recorded.</li>
     <li><code>not-recorded</code> &mdash; the producer let the request through
         and saw the header section of a response to it arrive, but recorded
-        nothing else of the exchange: the browser reported the rest of it, if
-        anything, to a part of itself whose exchanges the producer does not
-        record, such as a service worker or a shared worker
-        ([[BROWSERHIVE-WACZ-PROFILE]] says which parts it records). The producer
-        writes the record when it stops recording. It
+        nothing else of the exchange. Typically the browser reported the rest of
+        it to a part of itself whose exchanges the producer does not record, such
+        as a service worker or a shared worker ([[BROWSERHIVE-WACZ-PROFILE]] says
+        which parts it records); it can also be a part the producer began to
+        listen to too late, or a response the producer passed on to the page just
+        before it stopped recording. The producer writes the record when it stops
+        recording. It
         <em class="rfc2119">MUST NOT</em> write it for a request it wrote any
         other record about, and <em class="rfc2119">MUST NOT</em> write it for a
         request whose response it was still holding back, to read its body,
@@ -943,9 +950,9 @@ status: 206</pre>
   </p>
   <p>
     A record whose <code>reason</code> is <code>not-recorded</code> says that a
-    part of the browser began to receive a response whose body the file does not
-    hold, and that the producer does not record that part's exchanges, unless
-    the response sends no body (as above). [[BROWSERHIVE-WACZ-PROFILE]] lists
+    response reached the browser whose body the file does not hold, and that the
+    producer recorded nothing else of its exchange, unless the response sends no
+    body (as above). [[BROWSERHIVE-WACZ-PROFILE]] lists
     the URLs of such records apart from those of the other records of unfinished
     requests, on the conditions it sets.
   </p>

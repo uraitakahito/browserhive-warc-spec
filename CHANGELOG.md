@@ -43,11 +43,13 @@ BrowserHive は、ページ・別サイトの iframe・dedicated worker の交�
 ヘッダ部を見たことだけを記録する。
 
 - `reason` の値に `not-recorded` を足した: producer がリクエストを通し、レスポンスのヘッダ部が届いたのを見たが、
-  ブラウザが残りを、交信を記録しない部分へ報せた。記録を止めるときに書く。ほかのレコードを書いたリクエストと、
+  交信のほかを何も記録しなかった（多くは、ブラウザが残りを交信を記録しない部分へ報せたもの。聞き始めるのが遅れた部分や、
+  止める直前にページへ渡したレスポンスのこともある）。記録を止めるときに書く。ほかのレコードを書いたリクエストと、
   本文を読むためにまだレスポンスを留めていたリクエスト（ページは何も受けていない）には書かない（MUST NOT）
 - `not-recorded` の `status` は必須で、producer がページより先に見たヘッダ部のステータスコード
-- 欄 `target`（何がリクエストを出したか。値は withheld request のレコードと同じ。`not-recorded` では必須）と
-  `count`（`not-recorded` で、同じ URL・`target`・メソッド・`status` のリクエストをまとめた数。無ければ 1）を足した
+- 欄 `target`（リクエストを出したブラウザの部分: `page`・`iframe`・`worker`（dedicated worker）・`service_worker`・
+  `shared_worker`。`not-recorded` では必須）と `count`（`not-recorded` で、同じ URL・`target`・メソッド・`status` の
+  リクエストをまとめた数。1 以上の整数で、無ければ 1。ほかの `reason` には書かず、読み手は無視する）を足した
 - `not-recorded` のレコードは、ヘッダ部が届いた本文をファイルが持たないことを言う。BrowserHive WACZ Profile 1.36.0 は、
   その URL を、ほかの unfinished request のレコードと分けて `completeness.unrecordedUrls` に載せる
 - `endUnobservable` の注に、この版からはヘッダ部を見たリクエストが `not-recorded` になることを足した
