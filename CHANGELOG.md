@@ -8,6 +8,7 @@ BrowserHive WARC Profile の版ごとの変更。
 
 | 版 | 日付 | 一言で |
 |---|---|---|
+| [1.14.0](https://uraitakahito.github.io/browserhive-warc-spec/1.14.0/) | 2026-12-27 | `not-recorded` の説明を、どの部分の交信を記録するかを WACZ Profile に任せる書き方にし、例を service worker の script に替える。決まりは 1.13.0 と同じ |
 | [1.13.0](https://uraitakahito.github.io/browserhive-warc-spec/1.13.0/) | 2026-12-26 | unfinished request のレコードの `reason` に `not-recorded` を足す（producer がレスポンスのヘッダ部を見たのに、交信を記録しないブラウザの部分へ届いたリクエスト）。欄 `target`・`count` を足す |
 | [1.12.0](https://uraitakahito.github.io/browserhive-warc-spec/1.12.0/) | 2026-12-26 | 追うのを止めたリクエストに、unfinished request のレコードを `reason: evicted` で書かなければならないとする（1.11.0 は書かなくてよかった）。`status` の無い `evicted` のレコードは、ページがレスポンスを受けなかったとは言わない |
 | [1.11.0](https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/) | 2026-12-26 | `response` レコードを書かなかったリクエストの記録（unfinished request のレコード）を定める。`status` は、ページが応答の見出しを受けたときに限って在る。`endUnobservable`・`bodyOmitted` を足す |
@@ -33,6 +34,22 @@ BrowserHive WARC Profile の版ごとの変更。
   1.28.0・1.29.0 は 1.7.0 を指す
 - **1.6.0:** 同じく 1.28.0 と書いていたのを、この版を求める WACZ Profile の版は無い（1.28.0 は 1.5.0 から 1.7.0 へ移った）と直した。
   下の 1.7.0 の「1.6.0 について」のとおり
+
+---
+
+## 1.14.0
+
+`not-recorded` の説明を、BrowserHive WACZ Profile がどの部分の交信を記録するかに依らない書き方にした（CAPTURE-598）。
+WACZ Profile 1.38.0 は shared worker の交信を、その次の版は service worker の交信も記録の範囲に入れる。1.13.0 の説明は
+「多くは service worker や shared worker など」と書いていたので、それらを記録する版の後では合わなくなる。
+
+- **決まりは 1.13.0 と同じ。** `reason`・欄・MUST NOT は変えていない。版を上げたのは、この repo に patch の版が無く、
+  版の形を揃えるため
+- `not-recorded` の説明: ブラウザが残りを報せたとすれば、producer が交信を記録しない部分（どの部分かは WACZ Profile が述べる）か、
+  聞き始めるのが遅れた部分。記録を止める直前にページへ渡したレスポンスのこともある
+- 例を、聞き始めるのが遅れた service worker の script（`count` の無い 1 件）に替えた
+- `endUnobservable` の注の「この版から」を「1.13.0 から」にした
+- 冒頭の注の、この版を求める WACZ Profile の版を 1.38.0 にした
 
 ---
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>BrowserHive WARC Profile 1.13.0</title>
+<title>BrowserHive WARC Profile 1.14.0</title>
 <!--
   ReSpec is bundled in this repository and loaded by a relative path. GitHub
   Pages serves the main branch as it is, so the script runs in the reader's
@@ -83,7 +83,7 @@
     the WARC records BrowserHive writes. They moved here so that a WARC file can
     name the rules it follows by itself (see <a href="#warcinfo"></a>), and so
     that a file read apart from its package still means what it says.
-    BrowserHive WACZ Profile 1.36.0 requires the WARC files of a package to
+    BrowserHive WACZ Profile 1.38.0 requires the WARC files of a package to
     conform to this version.
   </p>
   <p class="note" title="Not the WARC-Profile field">
@@ -189,7 +189,7 @@
       <tr><td><code>conformsTo</code></td><td>yes</td>
           <td>The URL of the version of this specification the file claims to
           satisfy. For this version,
-          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.13.0/</code>.
+          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.14.0/</code>.
           The field <em class="rfc2119">MUST</em> appear exactly once.</td></tr>
       <tr><td><code>format</code></td><td>yes</td>
           <td><code>WARC File Format 1.1</code>.</td></tr>
@@ -214,7 +214,7 @@ Content-Length: 204
 
 software: browserhive/32.1.0
 format: WARC File Format 1.1
-conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.13.0/
+conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.14.0/
 robots-policy: ignore
 description: Capture of https://shop.example/</pre>
   <p>
@@ -887,12 +887,12 @@ encodedDataLength: 4821</pre>
         about the request afterwards is not recorded.</li>
     <li><code>not-recorded</code> &mdash; the producer let the request through
         and saw the header section of a response to it arrive, but recorded
-        nothing else of the exchange. Typically the browser reported the rest of
-        it to a part of itself whose exchanges the producer does not record, such
-        as a service worker or a shared worker ([[BROWSERHIVE-WACZ-PROFILE]] says
-        which parts it records); it can also be a part the producer began to
-        listen to too late, or a response the producer passed on to the page just
-        before it stopped recording. The producer writes the record when it stops
+        nothing else of the exchange. The browser reported the rest of it, if
+        anything, to a part of itself whose exchanges the producer does not
+        record (which parts it records is for [[BROWSERHIVE-WACZ-PROFILE]] to
+        say), or to a part the producer began to listen to too late; or the
+        producer passed the response on to the page just before it stopped
+        recording. The producer writes the record when it stops
         recording. It
         <em class="rfc2119">MUST NOT</em> write it for a request it wrote any
         other record about, and <em class="rfc2119">MUST NOT</em> write it for a
@@ -963,22 +963,21 @@ status: 206</pre>
   <pre class="text">
 WARC/1.1
 WARC-Type: metadata
-WARC-Target-URI: https://example.com/sw-data.json
-WARC-Date: 2026-12-26T09:20:11.302Z
+WARC-Target-URI: https://example.com/sw.js
+WARC-Date: 2026-12-27T09:20:11.302Z
 Content-Type: application/warc-fields
-Content-Length: 100
+Content-Length: 90
 
 incomplete: true
 reason: not-recorded
 method: GET
 status: 200
-target: service_worker
-count: 3</pre>
+target: service_worker</pre>
   <p class="note">
     A record with <code>endUnobservable</code> does not say that the request was
     unfinished. The request may well have finished; the producer could not hear
     it. Such a request, and any request made from the part of the browser that
-    heard its end, is outside what the producer records. From this version, a
+    heard its end, is outside what the producer records. From version 1.13.0, a
     request whose response header section the producer saw, and whose rest the
     browser reported to such a part, has a record whose <code>reason</code> is
     <code>not-recorded</code> instead.
