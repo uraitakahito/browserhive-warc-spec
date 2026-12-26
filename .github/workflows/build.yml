@@ -161,7 +161,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          HEAD_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          # api.github.com は一時の 5xx を返すことがあり、1 度で落とすと main の回がたまに落ちる (CAPTURE-608)。
+          # 2・4・8 秒を空けて 4 回まで聞く。4 回とも読めなければ、今までどおり赤にする。
+          for n in 1 2 3 4; do
+            HEAD_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha) && break
+            [ "$n" -lt 4 ] || exit 1
+            echo "main の先頭を読めない。$((2 ** n)) 秒待って聞き直す ($n/3)" >&2
+            sleep $((2 ** n))
+          done
           if [ "$HEAD_SHA" = "$GITHUB_SHA" ]; then
             echo "latest=true" >> "$GITHUB_OUTPUT"
           else
