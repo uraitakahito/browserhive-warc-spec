@@ -8,6 +8,7 @@ BrowserHive WARC Profile の版ごとの変更。
 
 | 版 | 日付 | 一言で |
 |---|---|---|
+| [1.13.0](https://uraitakahito.github.io/browserhive-warc-spec/1.13.0/) | 2026-12-26 | unfinished request のレコードの `reason` に `not-recorded` を足す（producer がレスポンスのヘッダ部を見たのに、交信を記録しないブラウザの部分へ届いたリクエスト）。欄 `target`・`count` を足す |
 | [1.12.0](https://uraitakahito.github.io/browserhive-warc-spec/1.12.0/) | 2026-12-26 | 追うのを止めたリクエストに、unfinished request のレコードを `reason: evicted` で書かなければならないとする（1.11.0 は書かなくてよかった）。`status` の無い `evicted` のレコードは、ページがレスポンスを受けなかったとは言わない |
 | [1.11.0](https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/) | 2026-12-26 | `response` レコードを書かなかったリクエストの記録（unfinished request のレコード）を定める。`status` は、ページが応答の見出しを受けたときに限って在る。`endUnobservable`・`bodyOmitted` を足す |
 | [1.10.0](https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/) | 2026-12-25 | http(s) の URL の `WARC-Target-URI` は、ブラウザが知らせた字のまま書く（RFC 3986 の認めない字も）。WARC 1.1 の求めから外れるただ 1 つの例外として、Conformance に書く |
@@ -32,6 +33,27 @@ BrowserHive WARC Profile の版ごとの変更。
   1.28.0・1.29.0 は 1.7.0 を指す
 - **1.6.0:** 同じく 1.28.0 と書いていたのを、この版を求める WACZ Profile の版は無い（1.28.0 は 1.5.0 から 1.7.0 へ移った）と直した。
   下の 1.7.0 の「1.6.0 について」のとおり
+
+---
+
+## 1.13.0
+
+producer が交信を記録しないブラウザの部分（service worker・shared worker など）へ届いたリクエストの記録を定めた（CAPTURE-420）。
+BrowserHive は、ページ・別サイトの iframe・dedicated worker の交信を記録し、残りの部分のリクエストは、レスポンスの
+ヘッダ部を見たことだけを記録する。
+
+- `reason` の値に `not-recorded` を足した: producer がリクエストを通し、レスポンスのヘッダ部が届いたのを見たが、
+  ブラウザが残りを、交信を記録しない部分へ報せた。記録を止めるときに書く。ほかのレコードを書いたリクエストと、
+  本文を読むためにまだレスポンスを留めていたリクエスト（ページは何も受けていない）には書かない（MUST NOT）
+- `not-recorded` の `status` は必須で、producer がページより先に見たヘッダ部のステータスコード
+- 欄 `target`（何がリクエストを出したか。値は withheld request のレコードと同じ。`not-recorded` では必須）と
+  `count`（`not-recorded` で、同じ URL・`target`・メソッド・`status` のリクエストをまとめた数。無ければ 1）を足した
+- `not-recorded` のレコードは、ヘッダ部が届いた本文をファイルが持たないことを言う。BrowserHive WACZ Profile 1.36.0 は、
+  その URL を、ほかの unfinished request のレコードと分けて `completeness.unrecordedUrls` に載せる
+- `endUnobservable` の注に、この版からはヘッダ部を見たリクエストが `not-recorded` になることを足した
+- 冒頭の注の、この版を求める WACZ Profile の版を 1.36.0 にした
+- 前の版に適合するファイルは、記録しなかったリクエストの記録を持たない（1.12.0 まで、BrowserHive は service worker・
+  shared worker の中のリクエストについて何も書かなかった）
 
 ---
 
