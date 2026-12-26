@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>BrowserHive WARC Profile 1.10.0 (日本語訳)</title>
+<title>BrowserHive WARC Profile 1.11.0 (日本語訳)</title>
 <!--
   英語版と同じく、同梱の ReSpec を相対パスで読む。詳しくは ../index.html を参照。
 
@@ -64,7 +64,7 @@
 
 <section id="abstract">
   <p class="note" title="非公式翻訳 (Unofficial translation)">
-    これは BrowserHive WARC Profile 1.10.0 の日本語訳です。<strong>正典は
+    これは BrowserHive WARC Profile 1.11.0 の日本語訳です。<strong>正典は
     <a href="../">英語原典</a></strong>であり、判断の根拠にする場面ではそちらを確認してください。
     訳と原典が食い違った場合は原典が優先します。
   </p>
@@ -84,7 +84,7 @@
     BrowserHive が書く WARC のレコードの決まりは、[[BROWSERHIVE-WACZ-PROFILE]] の 1.15.0
     までは、その中にありました。ここへ移したのは、WARC ファイルが自分の従う決まりを自分で
     名乗れるようにするため（<a href="#warcinfo"></a> を参照）、そしてパッケージから取り出して
-    読んだファイルも同じ意味を保つようにするためです。BrowserHive WACZ Profile 1.33.0 は、
+    読んだファイルも同じ意味を保つようにするためです。BrowserHive WACZ Profile 1.34.0 は、
     パッケージの WARC ファイルがこの版に適合することを求めます。
   </p>
   <p class="note" title="WARC-Profile の欄とは別のもの">
@@ -97,7 +97,7 @@
   <h2>Introduction</h2>
   <p>
     [[WARC]] は、レコードの枠の作り方と、レコードが持つヘッダの欄を定めます。payload に何を
-    入れるか、残さなかった本文や送らなかったリクエストについてどのレコードを書くか、そしてその
+    入れるか、残さなかった本文・送らなかったリクエスト・終わらなかったリクエストについてどのレコードを書くか、そしてその
     理由をどう述べるかは、書き手に委ねています。<a>BrowserHive WARC</a> ファイルの読み手にはその答えが
     要り、それはファイルを書いている間にしか知りえません。
   </p>
@@ -181,7 +181,7 @@
     <tbody>
       <tr><td><code>conformsTo</code></td><td>はい</td>
           <td>そのファイルが満たすと主張する本仕様の版の URL。この版では
-          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/</code>。この欄は
+          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/</code>。この欄は
           ちょうど 1 回現れなければなりません（<em class="rfc2119">MUST</em>）。</td></tr>
       <tr><td><code>format</code></td><td>はい</td>
           <td><code>WARC File Format 1.1</code>。</td></tr>
@@ -205,7 +205,7 @@ Content-Length: 204
 
 software: browserhive/32.1.0
 format: WARC File Format 1.1
-conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/
+conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/
 robots-policy: ignore
 description: Capture of https://shop.example/</pre>
   <p>
@@ -704,6 +704,97 @@ encodedDataLength: 4821</pre>
     方針で省いた本文は途中で切ったものではないので、その <code>response</code> レコードは
     <code>WARC-Truncated</code> を持ちません。どの上限と方針が効いていたかは、WARC ファイルの
     外、ファイルを収めるパッケージが記録します（[[BROWSERHIVE-WACZ-PROFILE]]）。
+  </p>
+</section>
+
+<section id="records-of-unfinished-requests">
+  <h2>Records of unfinished requests</h2>
+  <p>
+    ページが出したリクエストは、いつも<a>交信</a>で終わるとは限りません。ブラウザが、リクエストが
+    失敗したと報せることも、レスポンスの無いまま終わったと報せることもあります。producer が、
+    リクエストが終わる前に記録を止めることも、ブラウザがレスポンスを受け終えた後、producer が
+    その本文を得る前に記録を止めることもあります。producer が始まりを見て、
+    <code>response</code> レコードを書かなかったリクエストのそれぞれについて —— 方針によって
+    差し止めたリクエスト（<a href="#records-of-withheld-requests"></a> を参照）を除いて ——
+    取り込みの WARC ファイルは <code>metadata</code> レコード —— 以下
+    <dfn data-lt="record of an unfinished request">unfinished request のレコード</dfn> —— を
+    含まなければなりません（<em class="rfc2119">MUST</em>）。その
+    <code>WARC-Target-URI</code> はリクエストの URL で（<a>隠すシークレット</a>の値は置き換えた形。
+    <a href="#redacted-records"></a> を参照）、<code>application/warc-fields</code> の本文は
+    次を含まなければなりません（<em class="rfc2119">MUST</em>）:
+  </p>
+  <table class="simple">
+    <thead>
+      <tr><th>Field</th><th>必須</th><th>説明</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>incomplete</code></td><td>はい</td>
+          <td><code>true</code>。この版はほかの値を定めない。</td></tr>
+      <tr><td><code>reason</code></td><td>はい</td>
+          <td>producer から見て、リクエストがどう終わったか。下の値のどれか。</td></tr>
+      <tr><td><code>method</code></td><td>はい</td>
+          <td>リクエストのメソッド。</td></tr>
+      <tr><td><code>status</code></td><td>下を参照</td>
+          <td>レスポンスのステータスコード（10 進の数）。ブラウザがそのリクエストへのレスポンスの
+          ヘッダ部を報せたときに在り、そのときに限って在る。</td></tr>
+      <tr><td><code>endUnobservable</code></td><td>いいえ</td>
+          <td>ブラウザが、リクエストの終わりを、producer の聞いていないブラウザの部分
+          （ページと別に動かすフレームや worker など）へ報せるとき <code>true</code>。そのほかは無い。</td></tr>
+      <tr><td><code>bodyOmitted</code></td><td>いいえ</td>
+          <td>producer の方針が、交信の本文を残さないと既に決めていたときに在る:
+          <code>url-policy</code> か <code>content-type</code>（意味は
+          <a href="#records-of-bodies-not-kept"></a> と同じ）。そのほかは無い。</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><code>loadingFailed</code> —— ブラウザが、リクエストが失敗したと報せた: レスポンスが
+        始まる前か後に、取り消されたか、接続が切れた。</li>
+    <li><code>loadingFinished-without-response</code> —— ブラウザが、リクエストが終わったと
+        報せたが、それへのレスポンスを報せなかった。</li>
+    <li><code>stop-while-pending</code> —— producer が記録を止めたとき、リクエストがまだ
+        終わっていなかった。</li>
+    <li><code>stop-while-fetching-body</code> —— ブラウザはレスポンスを受け終えていたが、
+        producer が本文を得る前に記録を止めた。</li>
+  </ul>
+  <p>
+    後の版は <code>reason</code> の値を足しうります。読み手は、知らない値を、リクエストが未完了のまま
+    終わるもう 1 つの形として読まなければなりません（<em class="rfc2119">MUST</em>）。
+  </p>
+  <p>
+    レコードは、producer がそのリクエストについて知るほかの欄 —— <code>requestId</code>・
+    <code>resourceType</code>・<code>errorText</code>・<code>canceled</code>・
+    <code>blockedReason</code> など、ブラウザの呼ぶ名前のまま —— を持ってもよい
+    （<em class="rfc2119">MAY</em>）。読み手はそれらに頼ってはなりません
+    （<em class="rfc2119">MUST NOT</em>）。
+  </p>
+  <pre class="text">
+WARC/1.1
+WARC-Type: metadata
+WARC-Target-URI: https://example.com/media/hero.mp4
+WARC-Date: 2026-12-26T06:52:07.560Z
+Content-Type: application/warc-fields
+Content-Length: 133
+
+incomplete: true
+reason: loadingFailed
+errorText: net::ERR_ABORTED
+canceled: true
+method: GET
+resourceType: Media
+status: 206</pre>
+  <p>
+    <code>status</code> を持つ unfinished request のレコードは、ページが受け始めたレスポンスの
+    本文を、このファイルが持たないことを言います —— レスポンスが送る本文を持たない場合
+    （<code>HEAD</code> リクエストへのもの、ステータス <code>1xx</code>・<code>204</code>・
+    <code>205</code>・<code>3xx</code>・<code>304</code>）を除いて。
+    [[BROWSERHIVE-WACZ-PROFILE]] は、その URL を一覧にします。<code>status</code> を持たない
+    レコードは、producer の見た限り、ページがレスポンスを受けなかったことを言います。
+  </p>
+  <p class="note">
+    <code>endUnobservable</code> を持つレコードは、リクエストが終わらなかったとは言いません。
+    リクエストは終わっていたかもしれず、producer がそれを聞けなかっただけです。そのような
+    リクエストと、その終わりを聞いたブラウザの部分が出したリクエストは、producer が記録する
+    範囲の外にあります。
   </p>
 </section>
 
