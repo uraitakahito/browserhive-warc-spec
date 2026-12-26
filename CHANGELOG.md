@@ -44,7 +44,12 @@ BrowserHive WARC Profile の版ごとの変更。
   （`requestId`・`resourceType`・`errorText`・`canceled`・`blockedReason`）は書いてよいが、読み手は頼らない
 - `reason` は `loadingFailed`・`loadingFinished-without-response`・`stop-while-pending`・`stop-while-fetching-body`。
   読み手は、知らない値を未完了の理由の 1 つとして読む（値を後の版で足せるように）
-- `status` は、ブラウザがそのリクエストへのレスポンスの見出しを報せたときに在り、そのときに限って在る。`status` を持ち、
+- 本文が `incomplete` を持つ `metadata` レコードが、この記録。本文は `action`・`truncated`・`window`・`snapshot`・`screenshot` を
+  持たない。写しとスクリーンショットの `metadata` は `incomplete` を持たず、読み手はそれらをこの記録と数えない
+- 転送されたリクエストは、送られた URL ごとに 1 つのリクエストと読む。producer は、メモリを抑えるために追うのを止めた
+  リクエストには、この記録を書かなくてよい（MAY）
+- `status` は、ページがそのリクエストへのレスポンスの見出しを受けたとブラウザが報せたときに在り、そのときに限って在る
+  （producer の部分が先に見出しを読んでも数えない）。`status` を持ち、
   送る本文を持つレスポンスのレコードは、ページが受け始めた本文をファイルが持たないことを言う。BrowserHive WACZ Profile 1.34.0 は、
   その URL を `completeness.interruptedUrls` に載せる
 - `endUnobservable` は、リクエストの終わりが producer の聞いていないブラウザの部分（別サイトの iframe・worker）へ報されるときに書く。

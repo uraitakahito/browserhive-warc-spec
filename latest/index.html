@@ -797,7 +797,19 @@ encodedDataLength: 4821</pre>
     URL, with the value of any <a>hidden secret</a> replaced (see
     <a href="#redacted-records"></a>), and its
     <code>application/warc-fields</code> body <em class="rfc2119">MUST</em>
-    contain:
+    contain the fields below. A <code>metadata</code> record whose body carries
+    <code>incomplete</code> is a record of an unfinished request. Its body
+    <em class="rfc2119">MUST NOT</em> carry <code>action</code>,
+    <code>truncated</code>, <code>window</code>, <code>snapshot</code> or
+    <code>screenshot</code>.
+  </p>
+  <p>
+    A request that is redirected is, for this section, one request for each URL
+    it is sent to: a step that ended in a redirect has its
+    <code>response</code> record, and only a step that did not end in a
+    response can have this record, under the URL of that step. The producer
+    <em class="rfc2119">MAY</em> stop tracking a request to bound the memory it
+    uses, and need not write this record for a request it no longer tracks.
   </p>
   <table class="simple">
     <thead>
@@ -813,8 +825,10 @@ encodedDataLength: 4821</pre>
           <td>The request method.</td></tr>
       <tr><td><code>status</code></td><td>see below</td>
           <td>The status code of the response, as a decimal number. Present when,
-          and only when, the browser reported the header section of a response to
-          the request.</td></tr>
+          and only when, the browser reported that the page received the header
+          section of a response to the request. A part of the producer that
+          reads the header section before the page does, such as one that holds
+          the response back to read its body, does not count.</td></tr>
       <tr><td><code>endUnobservable</code></td><td>no</td>
           <td><code>true</code> when the browser reports the end of the request to
           a part of itself the producer does not listen to, such as a frame the
@@ -870,7 +884,8 @@ status: 206</pre>
     the page began to receive a response whose body the file does not hold,
     unless the response sends no body (one to a <code>HEAD</code> request, and
     status <code>1xx</code>, <code>204</code>, <code>205</code>, <code>3xx</code>
-    and <code>304</code>). [[BROWSERHIVE-WACZ-PROFILE]] lists those URLs. One
+    and <code>304</code>) or the record carries <code>bodyOmitted</code>.
+    [[BROWSERHIVE-WACZ-PROFILE]] lists such URLs, on the conditions it sets. One
     without <code>status</code> says that the page received no response that the
     producer saw.
   </p>
@@ -1171,10 +1186,11 @@ secrets-replaced: 0</pre>
     </p>
     <p>
       The body <em class="rfc2119">MUST NOT</em> carry <code>action</code>,
-      <code>truncated</code> or <code>window</code>, and a reader
+      <code>truncated</code>, <code>window</code> or <code>incomplete</code>, and a reader
       <em class="rfc2119">MUST NOT</em> count the record as a
-      <a>record of a withheld request</a>, a <a>record of a body not kept</a>
-      or a <a>record of a window not opened</a>. The record carries no
+      <a>record of a withheld request</a>, a <a>record of a body not kept</a>,
+      a <a>record of a window not opened</a> or a
+      <a>record of an unfinished request</a>. The record carries no
       <code>WARC-Payload-Digest</code>, which [[WARC]] allows only on a record
       with a well-defined payload.
     </p>
@@ -1702,10 +1718,11 @@ image-size: 1280x800</pre>
     </p>
     <p>
       The body <em class="rfc2119">MUST NOT</em> carry <code>action</code>,
-      <code>truncated</code>, <code>window</code> or <code>snapshot</code>,
-      and a reader <em class="rfc2119">MUST NOT</em> count the record as a
+      <code>truncated</code>, <code>window</code>, <code>snapshot</code> or
+      <code>incomplete</code>, and a reader <em class="rfc2119">MUST NOT</em> count the record as a
       <a>record of a withheld request</a>, a <a>record of a body not kept</a>,
-      a <a>record of a window not opened</a> or the <code>metadata</code>
+      a <a>record of a window not opened</a>, a
+      <a>record of an unfinished request</a> or the <code>metadata</code>
       record of a <a>snapshot</a> or of a <a>frame snapshot</a>. The record carries no
       <code>WARC-Payload-Digest</code>, which [[WARC]] allows only on a record
       with a well-defined payload.

@@ -721,7 +721,17 @@ encodedDataLength: 4821</pre>
     含まなければなりません（<em class="rfc2119">MUST</em>）。その
     <code>WARC-Target-URI</code> はリクエストの URL で（<a>隠すシークレット</a>の値は置き換えた形。
     <a href="#redacted-records"></a> を参照）、<code>application/warc-fields</code> の本文は
-    次を含まなければなりません（<em class="rfc2119">MUST</em>）:
+    下の欄を含まなければなりません（<em class="rfc2119">MUST</em>）。本文が
+    <code>incomplete</code> を持つ <code>metadata</code> レコードが、unfinished request のレコードです。
+    その本文は <code>action</code>・<code>truncated</code>・<code>window</code>・<code>snapshot</code>・
+    <code>screenshot</code> を持ってはなりません（<em class="rfc2119">MUST NOT</em>）。
+  </p>
+  <p>
+    転送されたリクエストは、この節では、送られた URL ごとに 1 つのリクエストです: 転送で終わった段は
+    自分の <code>response</code> レコードを持ち、レスポンスで終わらなかった段だけが、その段の URL で
+    このレコードを持ちえます。producer は、使うメモリを抑えるためにリクエストを追うのを止めても
+    よく（<em class="rfc2119">MAY</em>）、もう追っていないリクエストには、このレコードを書かなくて
+    かまいません。
   </p>
   <table class="simple">
     <thead>
@@ -735,8 +745,10 @@ encodedDataLength: 4821</pre>
       <tr><td><code>method</code></td><td>はい</td>
           <td>リクエストのメソッド。</td></tr>
       <tr><td><code>status</code></td><td>下を参照</td>
-          <td>レスポンスのステータスコード（10 進の数）。ブラウザがそのリクエストへのレスポンスの
-          ヘッダ部を報せたときに在り、そのときに限って在る。</td></tr>
+          <td>レスポンスのステータスコード（10 進の数）。ページがそのリクエストへのレスポンスの
+          ヘッダ部を受けたとブラウザが報せたときに在り、そのときに限って在る。producer の部分が
+          ページより先にヘッダ部を読んでも（本文を読むためにレスポンスを留めておく部分など）、
+          数えない。</td></tr>
       <tr><td><code>endUnobservable</code></td><td>いいえ</td>
           <td>ブラウザが、リクエストの終わりを、producer の聞いていないブラウザの部分
           （ページと別に動かすフレームや worker など）へ報せるとき <code>true</code>。そのほかは無い。</td></tr>
@@ -757,7 +769,7 @@ encodedDataLength: 4821</pre>
         producer が本文を得る前に記録を止めた。</li>
   </ul>
   <p>
-    後の版は <code>reason</code> の値を足しうります。読み手は、知らない値を、リクエストが未完了のまま
+    後の版は <code>reason</code> の値を足すことがあります。読み手は、知らない値を、リクエストが未完了のまま
     終わるもう 1 つの形として読まなければなりません（<em class="rfc2119">MUST</em>）。
   </p>
   <p>
@@ -786,8 +798,8 @@ status: 206</pre>
     <code>status</code> を持つ unfinished request のレコードは、ページが受け始めたレスポンスの
     本文を、このファイルが持たないことを言います —— レスポンスが送る本文を持たない場合
     （<code>HEAD</code> リクエストへのもの、ステータス <code>1xx</code>・<code>204</code>・
-    <code>205</code>・<code>3xx</code>・<code>304</code>）を除いて。
-    [[BROWSERHIVE-WACZ-PROFILE]] は、その URL を一覧にします。<code>status</code> を持たない
+    <code>205</code>・<code>3xx</code>・<code>304</code>）と、レコードが <code>bodyOmitted</code> を
+    持つ場合を除いて。[[BROWSERHIVE-WACZ-PROFILE]] は、自身の定める条件で、そうした URL を一覧にします。<code>status</code> を持たない
     レコードは、producer の見た限り、ページがレスポンスを受けなかったことを言います。
   </p>
   <p class="note">
@@ -1062,10 +1074,10 @@ secrets-replaced: 0</pre>
       <code>response</code> レコードを名指します。
     </p>
     <p>
-      本文は <code>action</code>・<code>truncated</code>・<code>window</code> を持ってはならず
+      本文は <code>action</code>・<code>truncated</code>・<code>window</code>・<code>incomplete</code> を持ってはならず
       （<em class="rfc2119">MUST NOT</em>）、読み手はこのレコードを
       <a>withheld request のレコード</a>・<a>body not kept のレコード</a>・
-      <a>window not opened のレコード</a>として数えてはなりません
+      <a>window not opened のレコード</a>・<a>unfinished request のレコード</a>として数えてはなりません
       （<em class="rfc2119">MUST NOT</em>）。このレコードは <code>WARC-Payload-Digest</code> を
       持ちません。[[WARC]] はその欄を、payload が定まっているレコードにしか認めていません。
     </p>
@@ -1514,9 +1526,9 @@ image-size: 1280x800</pre>
     </p>
     <p>
       本文は <code>action</code>・<code>truncated</code>・<code>window</code>・
-      <code>snapshot</code> を持ってはならず（<em class="rfc2119">MUST NOT</em>）、読み手は
+      <code>snapshot</code>・<code>incomplete</code> を持ってはならず（<em class="rfc2119">MUST NOT</em>）、読み手は
       このレコードを <a>withheld request のレコード</a>・<a>body not kept のレコード</a>・
-      <a>window not opened のレコード</a>・<a>写し</a>や<a>フレームの写し</a>の
+      <a>window not opened のレコード</a>・<a>unfinished request のレコード</a>・<a>写し</a>や<a>フレームの写し</a>の
       <code>metadata</code> レコードとして
       数えてはなりません（<em class="rfc2119">MUST NOT</em>）。このレコードは
       <code>WARC-Payload-Digest</code> を持ちません。[[WARC]] はその欄を、payload が定まっている
