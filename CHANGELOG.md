@@ -40,7 +40,7 @@ BrowserHive WARC Profile の版ごとの変更。
 producer がメモリを抑えるために追うのを止めた（追い出した）リクエストの記録を定めた（CAPTURE-594）。
 1.11.0 は、追うのを止めたリクエストに unfinished request のレコードを書かなくてよい（MAY）としていた。
 
-- 追うのを止めたときは、そのときに unfinished request のレコードを `reason: evicted` で書かなければならない（MUST）。
+- 追うのを止めたときは、方針で差し止めたリクエストを除いて、そのときに unfinished request のレコードを `reason: evicted` で書かなければならない（MUST）。
   その後にブラウザがそのリクエストについて何を報せても、ほかのレコード（`response` レコード・2 つ目の unfinished request の
   レコード）を書かない。その後に報された転送は、転送先の URL の新しい段として追う
 - `reason` の値に `evicted` を足した

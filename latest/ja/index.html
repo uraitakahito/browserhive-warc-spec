@@ -730,7 +730,7 @@ encodedDataLength: 4821</pre>
     転送されたリクエストは、この節では、送られた URL ごとに 1 つのリクエストです: 転送で終わった段は
     自分の <code>response</code> レコードを持ち、producer が <code>response</code> レコードを書かなかった段だけが、
     その段の URL でこのレコードを持ちえます。producer は、使うメモリを抑えるために、終わっていないリクエストを
-    追うのを止めてもかまいません（<em class="rfc2119">MAY</em>）。止めたときは、そのときにそのリクエストの
+    追うのを止めてもかまいません（<em class="rfc2119">MAY</em>）。止めたときは、方針で差し止めたリクエストを除いて、そのときにそのリクエストの
     このレコードを <code>reason</code> <code>evicted</code> で書かなければならず（<em class="rfc2119">MUST</em>）、
     その後にブラウザがそのリクエストについて何を報せても、ほかのレコードを書いてはなりません
     （<em class="rfc2119">MUST NOT</em>）: <code>response</code> レコードも、2 つ目の unfinished request のレコードも。
@@ -810,7 +810,7 @@ status: 206</pre>
     <code>evicted</code> の場合を除いて。
   </p>
   <p>
-    <code>reason</code> が <code>evicted</code> のレコードは、producer がリクエストの終わる前にそれを聞くのを止めたので、
+    <code>reason</code> が <code>evicted</code> のレコードは、producer がリクエストの終わる前にそれを追うのを止めたので、
     <code>status</code> の有無に関わらず、ファイルがその交信の何も持たないことを言います。<code>status</code> が無くても、
     ページがレスポンスを受けなかったとは言いません: producer が追うのを止めた後に、ページはレスポンスを受けたかもしれず、
     受けなかったかもしれません。[[BROWSERHIVE-WACZ-PROFILE]] は、自身の定める条件で、そうしたレコードの URL を、
