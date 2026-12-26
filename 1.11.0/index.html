@@ -806,8 +806,9 @@ encodedDataLength: 4821</pre>
   <p>
     A request that is redirected is, for this section, one request for each URL
     it is sent to: a step that ended in a redirect has its
-    <code>response</code> record, and only a step that did not end in a
-    response can have this record, under the URL of that step. The producer
+    <code>response</code> record, and only a step for which the producer
+    writes no <code>response</code> record can have this record, under the URL
+    of that step. The producer
     <em class="rfc2119">MAY</em> stop tracking a request to bound the memory it
     uses, and need not write this record for a request it no longer tracks.
   </p>
