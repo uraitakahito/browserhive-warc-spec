@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>BrowserHive WARC Profile 1.11.0 (日本語訳)</title>
+<title>BrowserHive WARC Profile 1.12.0 (日本語訳)</title>
 <!--
   英語版と同じく、同梱の ReSpec を相対パスで読む。詳しくは ../index.html を参照。
 
@@ -64,7 +64,7 @@
 
 <section id="abstract">
   <p class="note" title="非公式翻訳 (Unofficial translation)">
-    これは BrowserHive WARC Profile 1.11.0 の日本語訳です。<strong>正典は
+    これは BrowserHive WARC Profile 1.12.0 の日本語訳です。<strong>正典は
     <a href="../">英語原典</a></strong>であり、判断の根拠にする場面ではそちらを確認してください。
     訳と原典が食い違った場合は原典が優先します。
   </p>
@@ -84,7 +84,7 @@
     BrowserHive が書く WARC のレコードの決まりは、[[BROWSERHIVE-WACZ-PROFILE]] の 1.15.0
     までは、その中にありました。ここへ移したのは、WARC ファイルが自分の従う決まりを自分で
     名乗れるようにするため（<a href="#warcinfo"></a> を参照）、そしてパッケージから取り出して
-    読んだファイルも同じ意味を保つようにするためです。BrowserHive WACZ Profile 1.34.0 は、
+    読んだファイルも同じ意味を保つようにするためです。BrowserHive WACZ Profile 1.35.0 は、
     パッケージの WARC ファイルがこの版に適合することを求めます。
   </p>
   <p class="note" title="WARC-Profile の欄とは別のもの">
@@ -181,7 +181,7 @@
     <tbody>
       <tr><td><code>conformsTo</code></td><td>はい</td>
           <td>そのファイルが満たすと主張する本仕様の版の URL。この版では
-          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/</code>。この欄は
+          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.12.0/</code>。この欄は
           ちょうど 1 回現れなければなりません（<em class="rfc2119">MUST</em>）。</td></tr>
       <tr><td><code>format</code></td><td>はい</td>
           <td><code>WARC File Format 1.1</code>。</td></tr>
@@ -205,7 +205,7 @@ Content-Length: 204
 
 software: browserhive/32.1.0
 format: WARC File Format 1.1
-conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/
+conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.12.0/
 robots-policy: ignore
 description: Capture of https://shop.example/</pre>
   <p>
@@ -712,7 +712,7 @@ encodedDataLength: 4821</pre>
   <p>
     ページが出したリクエストは、いつも<a>交信</a>で終わるとは限りません。ブラウザが、リクエストが
     失敗したと報せることも、レスポンスの無いまま終わったと報せることもあります。producer が、
-    リクエストが終わる前に記録を止めることも、ブラウザがレスポンスを受け終えた後、producer が
+    リクエストが終わる前に記録を止めることも、そのリクエストを追うのを止めることも、ブラウザがレスポンスを受け終えた後、producer が
     その本文を得る前に記録を止めることもあります。producer が始まりを見て、
     <code>response</code> レコードを書かなかったリクエストのそれぞれについて —— 方針によって
     差し止めたリクエスト（<a href="#records-of-withheld-requests"></a> を参照）を除いて ——
@@ -729,9 +729,12 @@ encodedDataLength: 4821</pre>
   <p>
     転送されたリクエストは、この節では、送られた URL ごとに 1 つのリクエストです: 転送で終わった段は
     自分の <code>response</code> レコードを持ち、producer が <code>response</code> レコードを書かなかった段だけが、
-    その段の URL でこのレコードを持ちえます。producer は、使うメモリを抑えるためにリクエストを追うのを止めても
-    よく（<em class="rfc2119">MAY</em>）、もう追っていないリクエストには、このレコードを書かなくて
-    かまいません。
+    その段の URL でこのレコードを持ちえます。producer は、使うメモリを抑えるために、終わっていないリクエストを
+    追うのを止めてもかまいません（<em class="rfc2119">MAY</em>）。止めたときは、そのときにそのリクエストの
+    このレコードを <code>reason</code> <code>evicted</code> で書かなければならず（<em class="rfc2119">MUST</em>）、
+    その後にブラウザがそのリクエストについて何を報せても、ほかのレコードを書いてはなりません
+    （<em class="rfc2119">MUST NOT</em>）: <code>response</code> レコードも、2 つ目の unfinished request のレコードも。
+    その後にブラウザが報せた転送は、転送先の URL で新しい段を始め、producer はそれを 1 つのリクエストとして追います。
   </p>
   <table class="simple">
     <thead>
@@ -748,7 +751,8 @@ encodedDataLength: 4821</pre>
           <td>レスポンスのステータスコード（10 進の数）。ページがそのリクエストへのレスポンスの
           ヘッダ部を受けたとブラウザが報せたときに在り、そのときに限って在る。producer の部分が
           ページより先にヘッダ部を読んでも（本文を読むためにレスポンスを留めておく部分など）、
-          数えない。</td></tr>
+          数えない。<code>reason</code> が <code>evicted</code> のときは、producer がそのリクエストを
+          追うのを止める前に、ブラウザがそう報せていたときに在り、そのときに限って在る。</td></tr>
       <tr><td><code>endUnobservable</code></td><td>いいえ</td>
           <td>ブラウザが、リクエストの終わりを、producer の聞いていないブラウザの部分
           （ページと別に動かすフレームや worker など）へ報せるとき <code>true</code>。そのほかは無い。</td></tr>
@@ -767,6 +771,8 @@ encodedDataLength: 4821</pre>
         終わっていなかった。</li>
     <li><code>stop-while-fetching-body</code> —— ブラウザはレスポンスを受け終えていたが、
         producer が本文を得る前に記録を止めた。</li>
+    <li><code>evicted</code> —— producer が、使うメモリを抑えるために、リクエストが終わる前に
+        それを追うのを止めた。その後にブラウザがそのリクエストについて報せたことは、記録されない。</li>
   </ul>
   <p>
     後の版は <code>reason</code> の値を足すことがあります。読み手は、知らない値を、リクエストが未完了のまま
@@ -800,7 +806,15 @@ status: 206</pre>
     （<code>HEAD</code> リクエストへのもの、ステータス <code>1xx</code>・<code>204</code>・
     <code>205</code>・<code>3xx</code>・<code>304</code>）と、レコードが <code>bodyOmitted</code> を
     持つ場合を除いて。[[BROWSERHIVE-WACZ-PROFILE]] は、自身の定める条件で、そうした URL を一覧にします。<code>status</code> を持たない
-    レコードは、producer の見た限り、ページがレスポンスを受けなかったことを言います。
+    レコードは、producer の見た限り、ページがレスポンスを受けなかったことを言います —— <code>reason</code> が
+    <code>evicted</code> の場合を除いて。
+  </p>
+  <p>
+    <code>reason</code> が <code>evicted</code> のレコードは、producer がリクエストの終わる前にそれを聞くのを止めたので、
+    <code>status</code> の有無に関わらず、ファイルがその交信の何も持たないことを言います。<code>status</code> が無くても、
+    ページがレスポンスを受けなかったとは言いません: producer が追うのを止めた後に、ページはレスポンスを受けたかもしれず、
+    受けなかったかもしれません。[[BROWSERHIVE-WACZ-PROFILE]] は、自身の定める条件で、そうしたレコードの URL を、
+    ほかの unfinished request のレコードの URL と分けて一覧にします。
   </p>
   <p class="note">
     <code>endUnobservable</code> を持つレコードは、リクエストが終わらなかったとは言いません。
