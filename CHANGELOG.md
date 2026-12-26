@@ -47,7 +47,8 @@ BrowserHive は、ページ・別サイトの iframe・dedicated worker の交�
   止める直前にページへ渡したレスポンスのこともある）。記録を止めるときに書く。ほかのレコードを書いたリクエストと、
   本文を読むためにまだレスポンスを留めていたリクエスト（ページは何も受けていない）と、方針が交信の何も（`no-archive`）か
   本文を（`url-policy`・`content-type`）残さないと決めていたリクエストには書かない（MUST NOT）
-- `not-recorded` の `status` は必須で、producer がページより先に見たヘッダ部のステータスコード
+- `not-recorded` の `status` は必須で、producer が見たヘッダ部のステータスコード（ページか、記録する部分が受けたとブラウザが
+  報せたかに関わらない）
 - 欄 `target`（リクエストを出したブラウザの部分: `page`・`iframe`・`worker`（dedicated worker）・`service_worker`・
   `shared_worker`。`not-recorded` では必須）と `count`（`not-recorded` で、同じ URL・`target`・メソッド・`status` の
   リクエストをまとめた数。1 以上の整数で、無ければ 1。ほかの `reason` には書かず、読み手は無視する）を足した
