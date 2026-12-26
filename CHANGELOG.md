@@ -8,6 +8,7 @@ BrowserHive WARC Profile の版ごとの変更。
 
 | 版 | 日付 | 一言で |
 |---|---|---|
+| [1.11.0](https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/) | 2026-12-26 | `response` レコードを書かなかったリクエストの記録（unfinished request のレコード）を定める。`status` は、ページが応答の見出しを受けたときに限って在る。`endUnobservable`・`bodyOmitted` を足す |
 | [1.10.0](https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/) | 2026-12-25 | http(s) の URL の `WARC-Target-URI` は、ブラウザが知らせた字のまま書く（RFC 3986 の認めない字も）。WARC 1.1 の求めから外れるただ 1 つの例外として、Conformance に書く |
 | [1.9.0](https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/) | 2026-12-21 | `WARC-Block-Digest`・`WARC-Payload-Digest` の値を `sha256:` と小文字の 16 進 64 字に決める（1.8.0 までは埋めない base32） |
 | [1.8.0](https://uraitakahito.github.io/browserhive-warc-spec/1.8.0/) | 2026-11-28 | 写しとスクリーンショットの時点 `after-behaviors` を `after-capture-scripts` に改め、語 capture scripts を定義する。決まりはほかに 1.7.0 と同じ |
@@ -30,6 +31,34 @@ BrowserHive WARC Profile の版ごとの変更。
   1.28.0・1.29.0 は 1.7.0 を指す
 - **1.6.0:** 同じく 1.28.0 と書いていたのを、この版を求める WACZ Profile の版は無い（1.28.0 は 1.5.0 から 1.7.0 へ移った）と直した。
   下の 1.7.0 の「1.6.0 について」のとおり
+
+---
+
+## 1.11.0
+
+`response` レコードを書かなかったリクエストの記録を、新しい節「Records of unfinished requests」
+（`#records-of-unfinished-requests`）に定めた。BrowserHive は前の版からこの `metadata` レコード（`incomplete: true`）を
+書いていたが、どの仕様にも定めが無かった（CAPTURE-417）。
+
+- 欄は `incomplete`（`true`）・`reason`・`method`（要る）・`status`・`endUnobservable`・`bodyOmitted`。ほかの欄
+  （`requestId`・`resourceType`・`errorText`・`canceled`・`blockedReason`）は書いてよいが、読み手は頼らない
+- `reason` は `loadingFailed`・`loadingFinished-without-response`・`stop-while-pending`・`stop-while-fetching-body`。
+  読み手は、知らない値を未完了の理由の 1 つとして読む（値を後の版で足せるように）
+- 本文が `incomplete` を持つ `metadata` レコードが、この記録。本文は `action`・`truncated`・`window`・`snapshot`・`screenshot` を
+  持たない。写しとスクリーンショットの `metadata` は `incomplete` を持たず、読み手はそれらをこの記録と数えない
+- 転送されたリクエストは、送られた URL ごとに 1 つのリクエストと読む。producer は、メモリを抑えるために追うのを止めた
+  リクエストには、この記録を書かなくてよい（MAY）
+- `status` は、ページがそのリクエストへのレスポンスの見出しを受けたとブラウザが報せたときに在り、そのときに限って在る
+  （producer の部分が先に見出しを読んでも数えない）。`status` を持ち、
+  送る本文を持つレスポンスのレコードは、ページが受け始めた本文をファイルが持たないことを言う。BrowserHive WACZ Profile 1.34.0 は、
+  その URL を `completeness.interruptedUrls` に載せる
+- `endUnobservable` は、リクエストの終わりが producer の聞いていないブラウザの部分（別サイトの iframe・worker）へ報されるときに書く。
+  このレコードは、リクエストが終わらなかったとは言わない
+- `bodyOmitted`（`url-policy`・`content-type`）は、方針が本文を残さないと既に決めていたときに書く
+- 方針で差し止めたリクエスト（withheld request のレコードを持つ物）には書かない
+- 冒頭の注の、この版を求める WACZ Profile の版を 1.34.0 にした
+- 前の版に適合するファイルの未完了の記録は、`stop-while-pending` に `status` を持たず、`loadingFinished-without-response` に
+  `method` を持たず、`endUnobservable`・`bodyOmitted` も持たない
 
 ---
 

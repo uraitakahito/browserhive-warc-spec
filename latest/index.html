@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>BrowserHive WARC Profile 1.10.0</title>
+<title>BrowserHive WARC Profile 1.11.0</title>
 <!--
   ReSpec is bundled in this repository and loaded by a relative path. GitHub
   Pages serves the main branch as it is, so the script runs in the reader's
@@ -83,7 +83,7 @@
     the WARC records BrowserHive writes. They moved here so that a WARC file can
     name the rules it follows by itself (see <a href="#warcinfo"></a>), and so
     that a file read apart from its package still means what it says.
-    BrowserHive WACZ Profile 1.33.0 requires the WARC files of a package to
+    BrowserHive WACZ Profile 1.34.0 requires the WARC files of a package to
     conform to this version.
   </p>
   <p class="note" title="Not the WARC-Profile field">
@@ -98,7 +98,8 @@
   <p>
     [[WARC]] says how records are framed and which header fields they carry. It
     leaves to the writer what to put in a payload, which records to write about a
-    body it did not keep or a request it did not send, and how to say why. A
+    body it did not keep, a request it did not send or a request that did not
+    finish, and how to say why. A
     reader of a <a>BrowserHive WARC</a> file needs those answers, and they are knowable
     only while the file is being written.
   </p>
@@ -188,7 +189,7 @@
       <tr><td><code>conformsTo</code></td><td>yes</td>
           <td>The URL of the version of this specification the file claims to
           satisfy. For this version,
-          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/</code>.
+          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/</code>.
           The field <em class="rfc2119">MUST</em> appear exactly once.</td></tr>
       <tr><td><code>format</code></td><td>yes</td>
           <td><code>WARC File Format 1.1</code>.</td></tr>
@@ -213,7 +214,7 @@ Content-Length: 204
 
 software: browserhive/32.1.0
 format: WARC File Format 1.1
-conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/
+conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/
 robots-policy: ignore
 description: Capture of https://shop.example/</pre>
   <p>
@@ -780,6 +781,123 @@ encodedDataLength: 4821</pre>
   </p>
 </section>
 
+<section id="records-of-unfinished-requests">
+  <h2>Records of unfinished requests</h2>
+  <p>
+    A request the page made does not always end in an <a>exchange</a>. The
+    browser can report that it failed, or that it finished without a response;
+    or the producer can stop recording before it ends; or the browser can finish
+    receiving the response before the producer has obtained its body. For each
+    request the producer saw begin and records no <code>response</code> record
+    for, other than a request withheld by a policy (see
+    <a href="#records-of-withheld-requests"></a>), a WARC file of the capture
+    <em class="rfc2119">MUST</em> contain a <code>metadata</code> record,
+    hereafter a <dfn>record of an unfinished request</dfn>. Its
+    <code>WARC-Target-URI</code> <em class="rfc2119">MUST</em> be the request
+    URL, with the value of any <a>hidden secret</a> replaced (see
+    <a href="#redacted-records"></a>), and its
+    <code>application/warc-fields</code> body <em class="rfc2119">MUST</em>
+    contain the fields below. A <code>metadata</code> record whose body carries
+    <code>incomplete</code> is a record of an unfinished request. Its body
+    <em class="rfc2119">MUST NOT</em> carry <code>action</code>,
+    <code>truncated</code>, <code>window</code>, <code>snapshot</code> or
+    <code>screenshot</code>.
+  </p>
+  <p>
+    A request that is redirected is, for this section, one request for each URL
+    it is sent to: a step that ended in a redirect has its
+    <code>response</code> record, and only a step for which the producer
+    writes no <code>response</code> record can have this record, under the URL
+    of that step. The producer
+    <em class="rfc2119">MAY</em> stop tracking a request to bound the memory it
+    uses, and need not write this record for a request it no longer tracks.
+  </p>
+  <table class="simple">
+    <thead>
+      <tr><th>Field</th><th>Required</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>incomplete</code></td><td>yes</td>
+          <td><code>true</code>. This version defines no other value.</td></tr>
+      <tr><td><code>reason</code></td><td>yes</td>
+          <td>How the request ended, as far as the producer saw it. One of the
+          values below.</td></tr>
+      <tr><td><code>method</code></td><td>yes</td>
+          <td>The request method.</td></tr>
+      <tr><td><code>status</code></td><td>see below</td>
+          <td>The status code of the response, as a decimal number. Present when,
+          and only when, the browser reported that the page received the header
+          section of a response to the request. A part of the producer that
+          reads the header section before the page does, such as one that holds
+          the response back to read its body, does not count.</td></tr>
+      <tr><td><code>endUnobservable</code></td><td>no</td>
+          <td><code>true</code> when the browser reports the end of the request to
+          a part of itself the producer does not listen to, such as a frame the
+          browser runs apart from the page or a worker. Absent otherwise.</td></tr>
+      <tr><td><code>bodyOmitted</code></td><td>no</td>
+          <td>Present when a policy of the producer had already said to keep no
+          body of the exchange: <code>url-policy</code> or
+          <code>content-type</code>, with the meaning they have in
+          <a href="#records-of-bodies-not-kept"></a>. Absent otherwise.</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><code>loadingFailed</code> &mdash; the browser reported that the request
+        failed: it was cancelled, or the connection broke, before or after the
+        response began.</li>
+    <li><code>loadingFinished-without-response</code> &mdash; the browser
+        reported that the request finished, but reported no response to it.</li>
+    <li><code>stop-while-pending</code> &mdash; the request had not ended when
+        the producer stopped recording.</li>
+    <li><code>stop-while-fetching-body</code> &mdash; the browser had finished
+        receiving the response, but the producer stopped recording before it
+        obtained the body.</li>
+  </ul>
+  <p>
+    A later version can add values of <code>reason</code>. A reader
+    <em class="rfc2119">MUST</em> read a value it does not know as one more way
+    for a request to end unfinished.
+  </p>
+  <p>
+    The record <em class="rfc2119">MAY</em> carry other fields the producer
+    knows about the request, such as <code>requestId</code>,
+    <code>resourceType</code>, <code>errorText</code>, <code>canceled</code> and
+    <code>blockedReason</code>, under the names the browser uses for them. A
+    reader <em class="rfc2119">MUST NOT</em> rely on them.
+  </p>
+  <pre class="text">
+WARC/1.1
+WARC-Type: metadata
+WARC-Target-URI: https://example.com/media/hero.mp4
+WARC-Date: 2026-12-26T06:52:07.560Z
+Content-Type: application/warc-fields
+Content-Length: 133
+
+incomplete: true
+reason: loadingFailed
+errorText: net::ERR_ABORTED
+canceled: true
+method: GET
+resourceType: Media
+status: 206</pre>
+  <p>
+    A record of an unfinished request that carries <code>status</code> says that
+    the page began to receive a response whose body the file does not hold,
+    unless the response sends no body (one to a <code>HEAD</code> request, and
+    status <code>1xx</code>, <code>204</code>, <code>205</code>, <code>3xx</code>
+    and <code>304</code>) or the record carries <code>bodyOmitted</code>.
+    [[BROWSERHIVE-WACZ-PROFILE]] lists such URLs, on the conditions it sets. One
+    without <code>status</code> says that the page received no response that the
+    producer saw.
+  </p>
+  <p class="note">
+    A record with <code>endUnobservable</code> does not say that the request was
+    unfinished. The request may well have finished; the producer could not hear
+    it. Such a request, and any request made from the part of the browser that
+    heard its end, is outside what the producer records.
+  </p>
+</section>
+
 <section id="records-of-withheld-requests">
   <h2>Records of withheld requests</h2>
   <p>
@@ -1069,10 +1187,11 @@ secrets-replaced: 0</pre>
     </p>
     <p>
       The body <em class="rfc2119">MUST NOT</em> carry <code>action</code>,
-      <code>truncated</code> or <code>window</code>, and a reader
+      <code>truncated</code>, <code>window</code> or <code>incomplete</code>, and a reader
       <em class="rfc2119">MUST NOT</em> count the record as a
-      <a>record of a withheld request</a>, a <a>record of a body not kept</a>
-      or a <a>record of a window not opened</a>. The record carries no
+      <a>record of a withheld request</a>, a <a>record of a body not kept</a>,
+      a <a>record of a window not opened</a> or a
+      <a>record of an unfinished request</a>. The record carries no
       <code>WARC-Payload-Digest</code>, which [[WARC]] allows only on a record
       with a well-defined payload.
     </p>
@@ -1600,10 +1719,11 @@ image-size: 1280x800</pre>
     </p>
     <p>
       The body <em class="rfc2119">MUST NOT</em> carry <code>action</code>,
-      <code>truncated</code>, <code>window</code> or <code>snapshot</code>,
-      and a reader <em class="rfc2119">MUST NOT</em> count the record as a
+      <code>truncated</code>, <code>window</code>, <code>snapshot</code> or
+      <code>incomplete</code>, and a reader <em class="rfc2119">MUST NOT</em> count the record as a
       <a>record of a withheld request</a>, a <a>record of a body not kept</a>,
-      a <a>record of a window not opened</a> or the <code>metadata</code>
+      a <a>record of a window not opened</a>, a
+      <a>record of an unfinished request</a> or the <code>metadata</code>
       record of a <a>snapshot</a> or of a <a>frame snapshot</a>. The record carries no
       <code>WARC-Payload-Digest</code>, which [[WARC]] allows only on a record
       with a well-defined payload.

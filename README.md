@@ -10,7 +10,8 @@ Conformance と節「Characters of the target URI」に書く）。
 
 | 仕様 | 版 | 日本語訳 |
 |---|---|---|
-| [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/) | **1.10.0** | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/ja/) |
+| [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/) | **1.11.0** | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/ja/) |
+| [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/) | 1.10.0 | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/ja/) |
 | [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/) | 1.9.0 | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/ja/) |
 | [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.8.0/) | 1.8.0 | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.8.0/ja/) |
 | [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.7.0/) | 1.7.0 | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.7.0/ja/) |
@@ -59,4 +60,4 @@ CI（`.github/workflows/build.yml`）は公開の経路に居らず、検査だ�
   が引き、切れた物・応えないサイトを赤にする。判定は `scripts/check-links.py`）
 - そのリンクの判定が、偽のサイトに当てた試験（`scripts/test-check-links.py`）を通ること
 
-ローカルで見るには `1.10.0/index.html` をブラウザで開く。
+ローカルで見るには `1.11.0/index.html` をブラウザで開く。

@@ -49,6 +49,8 @@ jobs:
           - 1.9.0/ja
           - 1.10.0
           - 1.10.0/ja
+          - 1.11.0
+          - 1.11.0/ja
     steps:
       - uses: actions/checkout@v4
 
