@@ -8,6 +8,7 @@ BrowserHive WARC Profile の版ごとの変更。
 
 | 版 | 日付 | 一言で |
 |---|---|---|
+| [1.12.0](https://uraitakahito.github.io/browserhive-warc-spec/1.12.0/) | 2026-12-26 | 追うのを止めたリクエストに、unfinished request のレコードを `reason: evicted` で書かなければならないとする（1.11.0 は書かなくてよかった）。`status` の無い `evicted` のレコードは、ページがレスポンスを受けなかったとは言わない |
 | [1.11.0](https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/) | 2026-12-26 | `response` レコードを書かなかったリクエストの記録（unfinished request のレコード）を定める。`status` は、ページが応答の見出しを受けたときに限って在る。`endUnobservable`・`bodyOmitted` を足す |
 | [1.10.0](https://uraitakahito.github.io/browserhive-warc-spec/1.10.0/) | 2026-12-25 | http(s) の URL の `WARC-Target-URI` は、ブラウザが知らせた字のまま書く（RFC 3986 の認めない字も）。WARC 1.1 の求めから外れるただ 1 つの例外として、Conformance に書く |
 | [1.9.0](https://uraitakahito.github.io/browserhive-warc-spec/1.9.0/) | 2026-12-21 | `WARC-Block-Digest`・`WARC-Payload-Digest` の値を `sha256:` と小文字の 16 進 64 字に決める（1.8.0 までは埋めない base32） |
@@ -31,6 +32,25 @@ BrowserHive WARC Profile の版ごとの変更。
   1.28.0・1.29.0 は 1.7.0 を指す
 - **1.6.0:** 同じく 1.28.0 と書いていたのを、この版を求める WACZ Profile の版は無い（1.28.0 は 1.5.0 から 1.7.0 へ移った）と直した。
   下の 1.7.0 の「1.6.0 について」のとおり
+
+---
+
+## 1.12.0
+
+producer がメモリを抑えるために追うのを止めた（追い出した）リクエストの記録を定めた（CAPTURE-594）。
+1.11.0 は、追うのを止めたリクエストに unfinished request のレコードを書かなくてよい（MAY）としていた。
+
+- 追うのを止めたときは、方針で差し止めたリクエストを除いて、そのときに unfinished request のレコードを `reason: evicted` で書かなければならない（MUST）。
+  その後にブラウザがそのリクエストについて何を報せても、ほかのレコード（`response` レコード・2 つ目の unfinished request の
+  レコード）を書かない。その後に報された転送は、転送先の URL の新しい段として追う
+- `reason` の値に `evicted` を足した
+- `evicted` の `status` は、追うのを止める前に、ページがレスポンスの見出しを受けたとブラウザが報せていたときに限って在る
+- `evicted` のレコードは、`status` の有無に関わらず、ファイルがその交信の何も持たないことを言う。`status` が無くても、
+  ページがレスポンスを受けなかったとは言わない（追うのを止めた後に受けたかもしれない）。BrowserHive WACZ Profile 1.35.0 は、
+  その URL を、ほかの unfinished request のレコードと分けて `completeness.evictedUrls` に載せる
+- 冒頭の注の、この版を求める WACZ Profile の版を 1.35.0 にした
+- 前の版に適合するファイルは、追うのを止めたリクエストの記録を持たないことがある（1.11.0 まで、BrowserHive は追い出した
+  リクエストについて何も書かなかった）
 
 ---
 

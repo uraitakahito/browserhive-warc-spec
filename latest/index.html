@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>BrowserHive WARC Profile 1.11.0</title>
+<title>BrowserHive WARC Profile 1.12.0</title>
 <!--
   ReSpec is bundled in this repository and loaded by a relative path. GitHub
   Pages serves the main branch as it is, so the script runs in the reader's
@@ -83,7 +83,7 @@
     the WARC records BrowserHive writes. They moved here so that a WARC file can
     name the rules it follows by itself (see <a href="#warcinfo"></a>), and so
     that a file read apart from its package still means what it says.
-    BrowserHive WACZ Profile 1.34.0 requires the WARC files of a package to
+    BrowserHive WACZ Profile 1.35.0 requires the WARC files of a package to
     conform to this version.
   </p>
   <p class="note" title="Not the WARC-Profile field">
@@ -189,7 +189,7 @@
       <tr><td><code>conformsTo</code></td><td>yes</td>
           <td>The URL of the version of this specification the file claims to
           satisfy. For this version,
-          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/</code>.
+          <code>https://uraitakahito.github.io/browserhive-warc-spec/1.12.0/</code>.
           The field <em class="rfc2119">MUST</em> appear exactly once.</td></tr>
       <tr><td><code>format</code></td><td>yes</td>
           <td><code>WARC File Format 1.1</code>.</td></tr>
@@ -214,7 +214,7 @@ Content-Length: 204
 
 software: browserhive/32.1.0
 format: WARC File Format 1.1
-conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.11.0/
+conformsTo: https://uraitakahito.github.io/browserhive-warc-spec/1.12.0/
 robots-policy: ignore
 description: Capture of https://shop.example/</pre>
   <p>
@@ -786,7 +786,8 @@ encodedDataLength: 4821</pre>
   <p>
     A request the page made does not always end in an <a>exchange</a>. The
     browser can report that it failed, or that it finished without a response;
-    or the producer can stop recording before it ends; or the browser can finish
+    or the producer can stop recording, or stop tracking it, before it ends; or
+    the browser can finish
     receiving the response before the producer has obtained its body. For each
     request the producer saw begin and records no <code>response</code> record
     for, other than a request withheld by a policy (see
@@ -809,8 +810,16 @@ encodedDataLength: 4821</pre>
     <code>response</code> record, and only a step for which the producer
     writes no <code>response</code> record can have this record, under the URL
     of that step. The producer
-    <em class="rfc2119">MAY</em> stop tracking a request to bound the memory it
-    uses, and need not write this record for a request it no longer tracks.
+    <em class="rfc2119">MAY</em> stop tracking a request that has not ended, to
+    bound the memory it uses. When it stops tracking a request other than one
+    withheld by a policy, it
+    <em class="rfc2119">MUST</em> write this record for the request at that
+    moment, with the <code>reason</code> <code>evicted</code>, and
+    <em class="rfc2119">MUST NOT</em> write any other record about it afterwards,
+    whatever the browser reports about the request: no <code>response</code>
+    record and no second record of an unfinished request. A redirect the browser
+    reports afterwards begins a new step, under the URL it redirects to, which
+    the producer tracks as a request of its own.
   </p>
   <table class="simple">
     <thead>
@@ -829,7 +838,10 @@ encodedDataLength: 4821</pre>
           and only when, the browser reported that the page received the header
           section of a response to the request. A part of the producer that
           reads the header section before the page does, such as one that holds
-          the response back to read its body, does not count.</td></tr>
+          the response back to read its body, does not count. For the
+          <code>reason</code> <code>evicted</code>, present when, and only when,
+          the browser had so reported before the producer stopped tracking the
+          request.</td></tr>
       <tr><td><code>endUnobservable</code></td><td>no</td>
           <td><code>true</code> when the browser reports the end of the request to
           a part of itself the producer does not listen to, such as a frame the
@@ -852,6 +864,9 @@ encodedDataLength: 4821</pre>
     <li><code>stop-while-fetching-body</code> &mdash; the browser had finished
         receiving the response, but the producer stopped recording before it
         obtained the body.</li>
+    <li><code>evicted</code> &mdash; the producer stopped tracking the request
+        before it ended, to bound the memory it uses. What the browser reported
+        about the request afterwards is not recorded.</li>
   </ul>
   <p>
     A later version can add values of <code>reason</code>. A reader
@@ -888,7 +903,17 @@ status: 206</pre>
     and <code>304</code>) or the record carries <code>bodyOmitted</code>.
     [[BROWSERHIVE-WACZ-PROFILE]] lists such URLs, on the conditions it sets. One
     without <code>status</code> says that the page received no response that the
-    producer saw.
+    producer saw, unless its <code>reason</code> is <code>evicted</code>.
+  </p>
+  <p>
+    A record whose <code>reason</code> is <code>evicted</code> says that the
+    producer stopped tracking the request before it ended, so the file holds
+    nothing of its exchange, with or without <code>status</code>. Without
+    <code>status</code>, it does not say that the page received no response: the
+    page may have received one after the producer stopped tracking the request,
+    and may as well have received none. [[BROWSERHIVE-WACZ-PROFILE]] lists the
+    URLs of such records apart from those of the other records of unfinished
+    requests, on the conditions it sets.
   </p>
   <p class="note">
     A record with <code>endUnobservable</code> does not say that the request was
