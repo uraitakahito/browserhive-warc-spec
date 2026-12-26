@@ -795,7 +795,10 @@ encodedDataLength: 4821</pre>
         記録を止める直前にページへ渡したレスポンスのこともある。producer はこのレコードを、記録を止めるときに
         書く。ほかのレコードを書いたリクエストには書いてはならず（<em class="rfc2119">MUST NOT</em>）、
         記録を止めたとき、本文を読むためにまだレスポンスを留めていたリクエストにも書いてはならない
-        （<em class="rfc2119">MUST NOT</em>）: ページはそのレスポンスの何も受けていなかった。</li>
+        （<em class="rfc2119">MUST NOT</em>）: ページはそのレスポンスの何も受けていなかった。producer の方針が、交信の何も
+        残さない（<code>no-archive</code>）か、本文を残さない（<code>url-policy</code> か <code>content-type</code>。
+        <a href="#records-of-bodies-not-kept"></a> と同じ）と既に決めていたリクエストにも、書いてはならない
+        （<em class="rfc2119">MUST NOT</em>）。</li>
   </ul>
   <p>
     後の版は <code>reason</code> の値を足すことがあります。読み手は、知らない値を、リクエストが未完了のまま

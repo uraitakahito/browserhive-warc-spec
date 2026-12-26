@@ -898,7 +898,11 @@ encodedDataLength: 4821</pre>
         other record about, and <em class="rfc2119">MUST NOT</em> write it for a
         request whose response it was still holding back, to read its body,
         when it stopped recording: the page had received nothing of that
-        response.</li>
+        response. It <em class="rfc2119">MUST NOT</em> write it either for a
+        request a policy of the producer had already said to keep nothing of
+        (<code>no-archive</code>), or to keep no body of (<code>url-policy</code>
+        or <code>content-type</code>, as in
+        <a href="#records-of-bodies-not-kept"></a>).</li>
   </ul>
   <p>
     A later version can add values of <code>reason</code>. A reader
