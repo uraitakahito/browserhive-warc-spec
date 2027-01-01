@@ -88,7 +88,7 @@ def sibling_of(url, owner):
 
 
 def explain_broken(url, code, owner):
-    # 姉妹の仕様の新しい版を指す版は、指す先が merge されて Pages に出るまで 404 になる。
+    # 姉妹の仕様の新しいバージョンを指すバージョンは、指す先が merge されて Pages に出るまで 404 になる。
     # 2026-12-20 に browserhive-specs で、warc-spec 1.9.0 を指す PR の linkcheck が warc-spec の
     # merge の 4 分半前に走って落ち、流し直すと通ったので揺れと見られた（CAPTURE-572）。
     # 404 は正しかったので、待たずに落とす。代わりに、揺れでないと分かる文にする。
@@ -96,8 +96,8 @@ def explain_broken(url, code, owner):
     # 待つ長さの根拠も取れない）
     sibling = sibling_of(url, owner)
     if code == "404" and sibling:
-        return (f"{url} -> 404。指す先 {sibling} にこの版が無い。版の書き違いか、{sibling} の PR が"
-                f"まだ merge・公開されていない。揺れではないので、そのまま流し直さない: 版を確かめるか、"
+        return (f"{url} -> 404。指す先 {sibling} にこのバージョンが無い。バージョンの書き違いか、{sibling} の PR が"
+                f"まだ merge・公開されていない。揺れではないので、そのまま流し直さない: バージョンを確かめるか、"
                 f"{sibling} の公開を待ってから流し直す")
     return f"{url} -> {code}"
 

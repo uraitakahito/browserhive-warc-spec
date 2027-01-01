@@ -26,7 +26,7 @@ jobs:
     strategy:
       matrix:
         doc:
-          # 版を足したらここにも足す。焼かれない版は、壊れていても気づけない。
+          # バージョンを足したらここにも足す。焼かれないバージョンは、壊れていても気づけない。
           - 1.0.0
           - 1.0.0/ja
           - 1.1.0
@@ -98,13 +98,13 @@ jobs:
       - name: 各原稿から同梱 ReSpec が解決すること
         run: bash scripts/check-respec-path.sh
 
-      - name: 最新の版の節が錨を原稿に持つこと
+      - name: 最新バージョンの節が錨を原稿に持つこと
         run: bash scripts/check-anchors.sh
 
       - name: WARC の例の Content-Length が本文のバイト数と合うこと
         run: python3 scripts/check-content-length.py
 
-      - name: ja の冒頭の版が置き場の版と合うこと
+      - name: ja の冒頭のバージョンが置き場のバージョンと合うこと
         run: python3 scripts/check-ja-version.py
 
       # linkcheck の判定を、偽の外のサイト（loopback）に当てる。外へは出ない。

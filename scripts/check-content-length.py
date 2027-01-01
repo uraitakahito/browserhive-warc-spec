@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # build.yml の assets の job から呼ぶ。手元でも repo の根で `python3 scripts/check-content-length.py` で同じ検査になる。
 #
-# 例のレコードの Content-Length は人が手で数えて書いた値で、版を写すたびに一緒に写る。
-# browserhive-specs（WACZ Profile）では誤った数が 13 版のあいだ誰にも気づかれずに残った
+# 例のレコードの Content-Length は人が手で数えて書いた値で、バージョンを写すたびに一緒に写る。
+# browserhive-specs（WACZ Profile）では誤った数が 13 のバージョンのあいだ誰にも気づかれずに残った
 # （2026-11-01 に訂正）。application/warc-fields の行の終わりは CRLF なので、本文を CRLF で
 # 数え直して照らす。それ以外の本文（1.1.0 からの写しの HTML）は、producer が書くとおり
 # 行の終わりが LF で最後に改行が無いので、書いたバイト列のまま数える。
