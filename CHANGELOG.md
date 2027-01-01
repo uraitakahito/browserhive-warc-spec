@@ -1,12 +1,12 @@
 # 変更履歴
 
-BrowserHive WARC Profile の版ごとの変更。
+BrowserHive WARC Profile のバージョンごとの変更。
 
-**各版は後方互換ではない。** BrowserHive は最新版しか出力しないが、古い版の文書は
+**各バージョンは後方互換ではない。** BrowserHive は最新バージョンしか出力しないが、古いバージョンの文書は
 それぞれの URL に残す —— 既存の WARC ファイルの warcinfo の `conformsTo` がそこを指しており、
 消すと「何に適合していたか」を辿れなくなるため。
 
-| 版 | 日付 | 一言で |
+| バージョン | 日付 | 一言で |
 |---|---|---|
 | [1.14.0](https://uraitakahito.github.io/browserhive-warc-spec/1.14.0/) | 2026-12-27 | `not-recorded` の説明を、どの部分の交信を記録するかを WACZ Profile に任せる書き方にし、例を service worker の script に替える。決まりは 1.13.0 と同じ |
 | [1.13.0](https://uraitakahito.github.io/browserhive-warc-spec/1.13.0/) | 2026-12-26 | unfinished request のレコードの `reason` に `not-recorded` を足す（producer がレスポンスのヘッダ部を見たのに、交信を記録しないブラウザの部分へ届いたリクエスト）。欄 `target`・`count` を足す |

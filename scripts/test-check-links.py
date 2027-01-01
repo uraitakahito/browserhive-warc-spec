@@ -242,7 +242,7 @@ class CheckLinks(unittest.TestCase):
         check_links = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(check_links)
         sibling = check_links.explain_broken("https://owner.github.io/other-spec/9.9.9/", "404", "owner")
-        self.assertIn("指す先 other-spec にこの版が無い", sibling)
+        self.assertIn("指す先 other-spec にこのバージョンが無い", sibling)
         self.assertIn("揺れではない", sibling)
         # 姉妹でない 404 と、姉妹の 404 でない応えは、そのまま。
         self.assertEqual(check_links.explain_broken("https://example.org/x", "404", "owner"),

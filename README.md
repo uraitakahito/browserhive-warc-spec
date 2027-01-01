@@ -8,7 +8,7 @@ BrowserHive WARC はどれも WARC 1.1 のファイルでもある。ただ 1 �
 `WARC-Target-URI` が、ブラウザの送った字のまま RFC 3986 の認めない字を持ちうること（1.10.0 から仕様の
 Conformance と節「Characters of the target URI」に書く）。
 
-| 仕様 | 版 | 日本語訳 |
+| 仕様 | バージョン | 日本語訳 |
 |---|---|---|
 | [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.14.0/) | **1.14.0** | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.14.0/ja/) |
 | [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.13.0/) | 1.13.0 | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.13.0/ja/) |
@@ -26,21 +26,21 @@ Conformance と節「Characters of the target URI」に書く）。
 | [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.1.0/) | 1.1.0 | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.1.0/ja/) |
 | [BrowserHive WARC Profile](https://uraitakahito.github.io/browserhive-warc-spec/1.0.0/) | 1.0.0 | [あり](https://uraitakahito.github.io/browserhive-warc-spec/1.0.0/ja/) |
 
-各版は**後方互換ではない**。BrowserHive は最新版しか出力しないが、古い版の文書は
+各バージョンは**後方互換ではない**。BrowserHive は最新バージョンしか出力しないが、古いバージョンの文書は
 それぞれの URL に残す —— 既存の WARC ファイルの warcinfo の `conformsTo` がそこを指しており、
-消すと「何に適合していたか」を辿れなくなるため。版ごとに何が変わったかは[変更履歴](CHANGELOG.md)。
+消すと「何に適合していたか」を辿れなくなるため。バージョンごとに何が変わったかは[変更履歴](CHANGELOG.md)。
 
-版を固定せず参照するなら
+バージョンを固定せず参照するなら
 [`latest/`](https://uraitakahito.github.io/browserhive-warc-spec/latest/)
 （[日本語](https://uraitakahito.github.io/browserhive-warc-spec/latest/ja/)）。
-その時点で最新の版の写しで、各版の文書がヘッダの「最新バージョン」としてここを指す。
-転送ではないので、新しい版を出すときは、その版の `index.html` と `ja/index.html` で上書きする。
+その時点で最新バージョンの写しで、各バージョンの文書がヘッダの「最新バージョン」としてここを指す。
+転送ではないので、新しいバージョンを出すときは、そのバージョンの `index.html` と `ja/index.html` で上書きする。
 
 正典は英語版。訳は非公式で、食い違った場合は英語版が優先する。
 
 WACZ パッケージとしての決まり（`datapackage.json`・索引・`archive/` の名前と並び）は
 [browserhive-specs](https://github.com/uraitakahito/browserhive-specs) の BrowserHive WACZ Profile に在る。
-WACZ Profile 1.16.0 から、`archive/` の WARC ファイルはこの仕様の版に適合し、warcinfo でその版を名乗る。
+WACZ Profile 1.16.0 から、`archive/` の WARC ファイルはこの仕様のバージョンに適合し、warcinfo でそのバージョンを名乗る。
 
 WARC 1.1 の本文は写さない。WARC 1.1 の正典は ISO 28500:2017 で、IIPC のページにもライセンスが無い。
 この仕様は WARC 1.1 を節の名前と URL で指す。
@@ -53,11 +53,11 @@ WARC 1.1 の本文は写さない。WARC 1.1 の正典は ISO 28500:2017 で、I
 
 CI（`.github/workflows/build.yml`）は公開の経路に居らず、検査だけをする:
 
-- 各版を `w3c/spec-prod` で焼けること（markup の検査を含む）
+- 各バージョンを `w3c/spec-prod` で焼けること（markup の検査を含む）
 - 同梱の ReSpec が各原稿から解決すること
-- 最新の版（`latest/`）の節が、原稿に id を持つこと
+- 最新バージョン（`latest/`）の節が、原稿に id を持つこと
 - 例の WARC レコードの `Content-Length` が、本文のバイト数と合うこと
-- 日本語訳の冒頭の版が、置き場の版と合うこと
+- 日本語訳の冒頭のバージョンが、置き場のバージョンと合うこと
 - PR が足した外のリンクが 200 を返すこと（PR を落とすのは、その PR が足したリンクだけ。外のサイトは
   この repo の変更と関わりなく応えなくなるので、全部のリンクは毎日の回 `.github/workflows/linkwatch.yml`
   が引き、切れた物・応えないサイトを赤にする。判定は `scripts/check-links.py`）
